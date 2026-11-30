@@ -13,7 +13,6 @@ import {
   defaultTemplate,
   EveningRule,
   eveningOf,
-  inQuietHours,
   missedEvening,
   NotDueReason,
   reminderDueAt,
@@ -217,7 +216,7 @@ export class ReminderService {
 
   // ---- Sending --------------------------------------------------------------------------------
 
-  /** Every reminder due now, once each. Nothing leaves during the quiet hours (22:00-07:00, local). */
+  /** Every reminder due now, once each, at any hour (no quiet hours since 30/11/2026). */
   public async dispatchDue(now = new Date()): Promise<{ checked: number; sent: number; failed: number }> {
     // An archived operator (09/10/2026) is out of the crons: its bookings get no reminder.
     const parkings = await prisma.parking.findMany({
@@ -230,8 +229,6 @@ export class ReminderService {
     for (const parking of parkings) {
       const usual = parking.reminderSettings ?? USUAL;
       if (!usual.enabled) continue;
-      // 15/11/2026: a booking made on the drop-off day gets its message right away, quiet hours or not.
-      const quiet = inQuietHours(now, parking.timezone);
       const today = localDate(now, parking.timezone);
       const rows = await prisma.reservation.findMany({
         where: {
@@ -249,7 +246,8 @@ export class ReminderService {
         checked += 1;
         const due = reminderDueAt({ ...row, timeZone: parking.timezone, evening: rules.get(eveningOf(row.arrivalAt, parking.timezone))! });
         if (!('at' in due) || now < due.at) continue;
-        if (!due.early && ((quiet && !due.sameDay) || missedEvening(due.at, row.arrivalAt, now, parking.timezone))) continue;
+        // 30/11/2026: no quiet hours any more; only an evening missed by the scheduler is skipped on the drop-off day.
+        if (!due.early && !due.sameDay && missedEvening(due.at, row.arrivalAt, now, parking.timezone)) continue;
         // An early message that leaves after midnight is read on the drop-off day: worded for the same day.
         const onDropOffDay = localDate(now, parking.timezone) === localDate(row.arrivalAt, parking.timezone);
         const outcome = await this.send(row.id, now, undefined, due.sameDay || (due.early && onDropOffDay));

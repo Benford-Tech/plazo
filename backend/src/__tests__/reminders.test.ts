@@ -4,7 +4,6 @@ import {
   conditionsLabel,
   oneLineConditions,
   defaultTemplate,
-  outOfQuietHours,
   reminderDueAt,
   sameDayWording,
   renderTemplate,
@@ -152,16 +151,16 @@ describe('les règles du SMS de la veille', () => {
     expect(shortTemplate({ ...ctx, repliesReachParking: false })).toContain('Une question ? 04 72 00 00 00.');
   });
 
-  it("l'heure d'envoi : celle du soir, à la réservation si elle est plus tardive, jamais de 22:00 à 07:00", () => {
+  it("l'heure d'envoi : celle du soir, ou tout de suite pour une réservation plus tardive, à toute heure (30/11/2026)", () => {
     const evening = { sendTime: '18:00', paused: false };
     const arrivalAt = at('2027-06-15T10:00');
     const due = (createdAt: Date, rule = evening, arrival = arrivalAt) =>
       reminderDueAt({ arrivalAt: arrival, createdAt, timeZone: TZ, evening: rule });
     expect(due(at('2027-06-01T12:00'))).toEqual({ at: at('2027-06-14T18:00') });
     expect(due(at('2027-06-01T12:00'), { sendTime: '20:30', paused: false })).toEqual({ at: at('2027-06-14T20:30') });
-    expect(due(at('2027-06-14T20:12'))).toEqual({ at: at('2027-06-14T20:12') });
-    expect(due(at('2027-06-14T23:00'))).toEqual({ at: at('2027-06-15T07:00') });
-    // 17/11/2026 (« pk trop tard »): a drop-off before 07:00 booked the evening before after 22:00 gets it right away.
+    expect(due(at('2027-06-14T20:12'))).toEqual({ at: at('2027-06-14T20:12'), early: true });
+    // 30/11/2026 (« enlève les pauses dans les envois de message »): no more 07:00 the next morning.
+    expect(due(at('2027-06-14T23:00'))).toEqual({ at: at('2027-06-14T23:00'), early: true });
     expect(due(at('2027-06-14T23:00'), evening, at('2027-06-15T06:30'))).toEqual({ at: at('2027-06-14T23:00'), early: true });
     expect(due(at('2027-06-01T12:00'), { sendTime: '18:00', paused: false }, at('2027-06-15T04:00'))).toEqual({ at: at('2027-06-14T18:00') });
     // 15/11/2026 (« quand c'est réservé le jour même envoi juste après la réservation »): right away, quiet hours or not.
@@ -171,8 +170,6 @@ describe('les règles du SMS de la veille', () => {
       "Bonjour Léa,\nÀ tout à l'heure,\nParking : à tout à l'heure 09:00 !",
     );
     expect(due(at('2027-06-01T12:00'), { sendTime: '18:00', paused: true })).toEqual({ reason: 'paused' });
-    expect(outOfQuietHours(at('2027-06-14T21:59'), TZ)).toEqual(at('2027-06-14T21:59'));
-    expect(outOfQuietHours(at('2027-06-15T06:59'), TZ)).toEqual(at('2027-06-15T07:00'));
   });
 });
 
@@ -450,17 +447,16 @@ describe('le SMS de la veille dans l’espace pro', () => {
     expect(put.body.sample.values.téléphone).toBe('07 44 44 35 79');
   });
 
-  it('rien la nuit : une réservation prise à 23:00 part à 07:00, et le jour même rien ne part', async () => {
+  it('plus de pause la nuit (30/11/2026) : une réservation prise à 23:00 pour demain part tout de suite', async () => {
     const op = await setupOperator();
     await useBrevoSms(op.operator.id);
     await booking(op, '2027-06-15T10:00', { createdAt: at('2027-06-14T23:00') });
     await booking(op, '2027-06-15T18:00', { name: 'Pierre Lefèvre', createdAt: at('2027-06-15T08:00') });
     const reminders = Container.get(ReminderService);
-    expect((await reminders.dispatchDue(at('2027-06-14T23:30'))).sent).toBe(0);
-    expect((await reminders.dispatchDue(at('2027-06-15T06:50'))).sent).toBe(0);
-    expect(await reminders.dispatchDue(at('2027-06-15T07:05'))).toEqual({ checked: 2, sent: 1, failed: 0 });
+    expect(await reminders.dispatchDue(at('2027-06-14T23:05'))).toEqual({ checked: 2, sent: 1, failed: 0 });
     expect(smsSent()).toHaveLength(1);
     expect(smsSent()[0].content).toContain('Dépôt le 15/06/2027 à 10:00');
+    expect((await reminders.dispatchDue(at('2027-06-15T07:05'))).sent).toBe(0);
   });
 
   // 15/11/2026 (« quand c'est réservé le jour même envoi juste après la réservation »).
