@@ -3,17 +3,7 @@ import { prospectingSettings, SECRET_KEY, whatsappInviteTemplate } from '@/confi
 import prisma from '@/database';
 import { appLinkCode } from '@/domain/app-link';
 import { smsRecipient } from '@/domain/phone';
-import {
-  INVITE_KIND,
-  INVITE_REPEAT_MS,
-  inviteHour,
-  InviteOutcome,
-  inviteParams,
-  inviteSms,
-  inviteText,
-  phoneHash,
-  stayLabel,
-} from '@/domain/traveller-invite';
+import { INVITE_KIND, INVITE_REPEAT_MS, InviteOutcome, inviteParams, inviteSms, inviteText, phoneHash, stayLabel } from '@/domain/traveller-invite';
 import { whatsappImage } from '@/domain/whatsapp';
 import { HttpException } from '@/utils/httpException';
 import { logger } from '@/utils/logger';
@@ -79,7 +69,6 @@ export class TravellerInviteService {
     let handled = 0;
     for (const r of candidates) {
       if (handled >= PER_PASS) break;
-      if (!inviteHour(now, r.parking.timezone)) continue;
       const claimed = await prisma.reservation.updateMany({ where: { id: r.id, appInviteAt: null }, data: { appInviteAt: now } });
       if (!claimed.count) continue;
       const outcome = await this.handle(r, meta, now);

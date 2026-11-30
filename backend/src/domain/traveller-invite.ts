@@ -61,12 +61,6 @@ export const isStop = (text: string | null | undefined) => /^\s*(stop|arr[eê]t(
 
 export const phoneHash = (e164: string) => createHash('sha256').update(e164.replace(/\D/g, '')).digest('hex');
 
-/** Not at night: between 07:00 and 21:00 at the parking (a later booking gets it in the morning). */
-export function inviteHour(now: Date, timeZone: string): boolean {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now));
-  return hour >= 7 && hour < 21;
-}
-
 /**
  * 24/11/2026 (« propose une maquette sms » → « A, le sms doit être envoyé avec le numéro du parking »): the same
  * invitation as one short SMS from the parking's own phone, while Meta has not approved the WhatsApp template or where

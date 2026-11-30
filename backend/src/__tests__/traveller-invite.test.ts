@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import { Container } from 'typedi';
 import prisma from '@/database';
-import { inviteHour, inviteSms, isStop, phoneHash, stayLabel } from '@/domain/traveller-invite';
+import { inviteSms, isStop, phoneHash, stayLabel } from '@/domain/traveller-invite';
 import { NotificationService } from '@/services/notification.service';
 import { TravellerInviteService } from '@/services/traveller-invite.service';
 import { WhatsappService } from '@/services/whatsapp.service';
@@ -84,14 +84,11 @@ describe('the wording', () => {
     expect(stayLabel(new Date('2026-11-20T05:30:00Z'), new Date('2026-11-20T20:40:00Z'), 'Europe/Paris')).toBe('pour le 20 novembre');
   });
 
-  it('reads a STOP, and keeps the night quiet', () => {
+  it('reads a STOP', () => {
     expect(isStop(' Stop.')).toBe(true);
     expect(isStop('STOP pub')).toBe(true);
     expect(isStop('Je ne peux pas stopper la voiture')).toBe(false);
     expect(isStop(null)).toBe(false);
-    expect(inviteHour(new Date('2026-11-23T10:00:00Z'), 'Europe/Paris')).toBe(true);
-    expect(inviteHour(new Date('2026-11-23T22:30:00Z'), 'Europe/Paris')).toBe(false);
-    expect(inviteHour(new Date('2026-11-23T05:30:00Z'), 'Europe/Paris')).toBe(false);
   });
 });
 
@@ -173,16 +170,15 @@ describe('the pass', () => {
     expect((await prisma.reservation.findUniqueOrThrow({ where: { id: withEmail.id } })).appInviteOutcome).toBe('sent');
   });
 
-  it('waits for the morning, and for the template', async () => {
+  it('waits for the template, at any hour', async () => {
     const op = await setupOperator();
     await withListing(op);
     const b = await booking(op);
-    expect(await service.run(new Date('2026-11-23T22:30:00Z'))).toEqual({ sent: 0, skipped: 0, failed: 0 });
     service.template = () => '';
     expect(await service.run(NOW)).toEqual({ sent: 0, skipped: 0, failed: 0 });
     expect((await prisma.reservation.findUniqueOrThrow({ where: { id: b.id } })).appInviteAt).toBeNull();
     service.template = () => 'plazo_invitation';
-    expect(await service.run(new Date('2026-11-24T07:15:00Z'))).toEqual({ sent: 1, skipped: 0, failed: 0 });
+    expect(await service.run(new Date('2026-11-23T22:30:00Z'))).toEqual({ sent: 1, skipped: 0, failed: 0 });
   });
 
   it('marks a message Meta refuses, without trying again', async () => {
