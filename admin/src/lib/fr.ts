@@ -6007,7 +6007,7 @@ export const remindersFr = {
         ? "Aucun message à envoyer."
         : `${n} message${n > 1 ? "s" : ""} envoyé${n > 1 ? "s" : ""}.`,
     empty: "Aucun départ ce jour-là.",
-    late: "Une réservation pour le lendemain enregistrée après l’heure d’envoi reçoit son message tout de suite, sauf entre 22:00 et 7:00 : il part alors à 7:00.",
+    late: "Une réservation pour le lendemain enregistrée après l’heure d’envoi reçoit son message tout de suite, à toute heure.",
     columns: {
       arrival: "Dépôt",
       customer: "Client",

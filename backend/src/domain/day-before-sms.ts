@@ -221,7 +221,7 @@ export type NotDueReason = 'paused' | 'same_day' | 'too_late';
 
 /**
  * When a booking's reminder leaves: at its evening's time, or as soon as it is booked when that is
- * later (out of the quiet hours); never when that moment is not before the drop-off. 15/11/2026 (« quand c'est réservé
+ * later, at any hour; never when that moment is not before the drop-off. 15/11/2026 (« quand c'est réservé
  * le jour même envoi juste après la réservation »): a booking made on the day of the drop-off gets it right away, at any
  * hour (`sameDay`), worded for the same day (`sameDayWording`).
  */
@@ -238,12 +238,10 @@ export function reminderDueAt(input: {
     return createdAt < arrivalAt ? { at: createdAt, sameDay: true } : { reason: 'too_late' };
   }
   const planned = parseInstant(`${addDays(day, -1)}T${evening.sendTime}`, timeZone)!;
-  const wanted = createdAt > planned ? createdAt : planned;
-  const at = outOfQuietHours(wanted, timeZone);
-  // 17/11/2026 (« pk trop tard » : dépôt à 04:00, réservé la veille après 22:00) : when the quiet hours would push the
-  // message past the drop-off, it leaves right away, quiet hours or not (`early`).
-  if (at >= arrivalAt) return wanted < arrivalAt ? { at: wanted, early: true } : { reason: 'too_late' };
-  return { at };
+  // 30/11/2026 (« enlève les pauses dans les envois de message ») : no more quiet hours. A booking made after the
+  // evening's time gets its message right away, at any hour (`early`: sent at once, even after midnight).
+  if (createdAt > planned) return createdAt < arrivalAt ? { at: createdAt, early: true } : { reason: 'too_late' };
+  return planned < arrivalAt ? { at: planned } : { reason: 'too_late' };
 }
 
 interface ParkingForTemplate {
