@@ -1841,7 +1841,7 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      par WhatsApp le modèle Marketing `WHATSAPP_INVITE_TEMPLATE` (rien ne part tant que la variable est vide ; README, WhatsApp étape 8) :
      bandeau `site/public/whatsapp/plazo-invitation.jpg`, corps `INVITE_BODY` de `domain/traveller-invite.ts` ({{1}} prénom, {{2}} parking,
      {{3}} séjour « du 20 au 27 novembre », `stayLabel`), pied « Répondez STOP pour ne plus en recevoir. », bouton « Installer Plazo » vers
-     le lien court (`sendTemplate(…, { button })` = le code de `/a/…`) ; de 07:00 à 21:00 heure du parking, une fois par numéro et par
+     le lien court (`sendTemplate(…, { button })` = le code de `/a/…`) ; à toute heure depuis le 30/11/2026 (« le sms pour inviter a installer plazo aussi » : plus de pause la nuit ; avant, de 07:00 à 21:00), une fois par numéro et par
      loueur sur 12 mois, jamais pour un loueur muet (test, démo), WhatsApp éteint (`off`), un numéro sans SMS possible (`no_phone`) ni
      après un STOP (`traveller_phone_optouts`, sha256 du numéro, posé par `WhatsappInboxService.receive` quand un message reçu commence
      par STOP, `isStop`) ; un refus de Meta n'est pas réessayé. `Reservation.appInviteAt/appInviteOutcome` (migration `app_invite`, qui
@@ -1855,7 +1855,7 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      part en un SMS depuis le téléphone du parking (mode `gateway` seulement, jamais le Brevo de Plazo ; `sendSmsOnly`, genre
      `app_invite`, texte gardé pour les nouveaux essais) : « Bonjour Camille, votre place au <parking> est réservée le 20/11. Suivez
      votre navette en direct avec Plazo : <lien court> » (`inviteSms`, 156 caractères avec un nom de 18) ; mêmes règles (une fois par
-     numéro et par loueur sur 12 mois, 07:00–21:00, jamais un loueur muet) ; un parking sans téléphone relié attend le modèle
+     numéro et par loueur sur 12 mois, à toute heure, jamais un loueur muet) ; un parking sans téléphone relié attend le modèle
      (WhatsApp allumé) ou n'envoie rien (`off`) ; Meta n'est interrogé qu'une fois par passage ; un STOP reçu par le téléphone du
      parking (`receiveSms`) ferme aussi le numéro ; le SMS n'est montré qu'à la plateforme, comme le WhatsApp (`sentSmsWhere`,
      « Messages au voyageur »). Une fois le modèle « Actif », WhatsApp reprend. Pas encore : un suivi côté plateforme. **Test (24/11/2026, « essaie de m'envoyer un sms avec le modèle en cours de validation »)** : `POST /internal/platform/traveller-invite/test { operatorId?, phone? }` (`TravellerInviteService.sendTest`, `PlatformAdminMiddleware`) : le SMS d'une réservation d'exemple dans 5 jours, lien vers « Ma réservation », envoyé depuis le téléphone d'un parking (celui donné, sinon le premier relié) à `PROSPECTING_PHONE` ou au numéro donné, genre `test`, rien d'enregistré sur une réservation ; 409 `no_test_phone` · `no_gateway` · `sms_failed` ; workflow « Test du SMS d'invitation à Plazo » (`invite-sms-test.yml`, `.github/scripts/invite_sms_test.py`). Le modèle WhatsApp lui-même ne s'essaie qu'une fois approuvé par Meta.
