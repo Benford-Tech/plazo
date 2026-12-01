@@ -88,10 +88,11 @@ export const PRO_SPACE_URL = (
 ).replace(/\/+$/, '');
 
 // Plazo Pro on the stores, for the operator's invitation email (22/10/2026). The Google Play page follows from the
-// package name; Apple's review is still running, so the App Store link is given only once Apple has published the app
-// (PLAZO_PRO_APP_STORE_URL, e.g. https://apps.apple.com/fr/app/plazo-pro/id…) and the email says so until then.
+// package name; the App Store page is the one Apple published on 01/12/2026 (PLAZO_PRO_APP_STORE_URL overrides it).
 export const PLAZO_PRO_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.benfordtech.plazopro';
-export const PLAZO_PRO_APP_STORE_URL = (process.env.PLAZO_PRO_APP_STORE_URL || '').trim().replace(/\/+$/, '') || null;
+export const PLAZO_PRO_APP_STORE_URL: string | null =
+  (process.env.PLAZO_PRO_APP_STORE_URL || '').trim().replace(/\/+$/, '') ||
+  'https://apps.apple.com/fr/app/plazo-pro-%C3%A9quipes-parking/id6821635650';
 
 // 13/11/2026 (« Plazo client a été approuvé sur l'App Store »): the travellers' app Plazo on both stores, for the
 // prospecting mail (« L'application de vos clients »). PLAZO_APP_STORE_URL overrides the page Apple published.

@@ -2289,7 +2289,7 @@ Le nom du produit doit rester dans UN seul fichier de configuration (il peut enc
   (`travellerStoreBadges`, option `travellerStores` de `prospectEmail`, `PLAZO_PLAY_STORE_URL` / `PLAZO_APP_STORE_URL` de `config`, la page
   publiée par Apple par défaut), deux lignes dans la version texte ; le mail 1 par défaut dit « dans l'application Plazo, sur l'App Store et
   Google Play » ; la page de rebond du lien court (`appStoreUrl` de `site/src/lib/app-link.ts`) prend la même page par défaut au lieu de
-  « Bientôt sur l'App Store ». Plazo Pro reste « Validation par Apple en cours » tant que `PLAZO_PRO_APP_STORE_URL` manque.
+  « Bientôt sur l'App Store ». Plazo Pro est publiée sur l'App Store depuis le 01/12/2026 (« plazo a été validé sur app store ») : `PLAZO_PRO_APP_STORE_URL` vaut par défaut la page d'Apple (https://apps.apple.com/fr/app/plazo-pro-%C3%A9quipes-parking/id6821635650), la variable Vercel la remplace ; le badge Apple n'est plus grisé dans les mails d'invitation, de prospection et la page d'invitation.
   **Images dans le premier mail, direction B (09/11/2026, « il faut des images dans le mail pour illustrer », maquettes
   https://claude.ai/artifact/3tvu7w8QKu47ti3QYW5eLq)** : sous l'introduction (après le deuxième paragraphe) du mail 1 seulement,
   trois écrans de Plazo Pro côte à côte avec leur légende, « Le planning du jour », « La navette en direct », « Chaque voiture à
