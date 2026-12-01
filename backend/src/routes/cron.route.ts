@@ -27,7 +27,7 @@ import { CronAuthMiddleware } from '@/middlewares/cron-auth.middleware';
  *         description: "{ checked, sent, sms: { operators, checked, sent, abandoned }, prospecting: { configured, window, sent, failed, finished, remaining } | { error: true } }"
  * /internal/cron/blog:
  *   get:
- *     summary: The blog's night job (26/11/2026): ?step=plan plans the coming week's topics; otherwise tomorrow's article is written and the platform admins mailed. Nothing is published.
+ *     summary: "The blog's night job (26/11/2026). ?step=plan plans the coming week's topics; otherwise tomorrow's article is written and the platform admins mailed. Nothing is published."
  *     tags: [Cron]
  * /internal/cron/forum-watch:
  *   get:
