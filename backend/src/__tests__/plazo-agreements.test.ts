@@ -1,6 +1,10 @@
 import { PDFDocument } from 'pdf-lib';
+import { Container } from 'typedi';
 import prisma from '@/database';
 import { agreementDocument, AgreementFacts, agreementText, buildAgreementPdf, checkSignRequest, textSha256 } from '@/domain/plazo-agreements';
+import { agreementsToSignEmail } from '@/domain/account-messages';
+import { NotificationService } from '@/services/notification.service';
+import { AGREEMENTS_REMINDER_MS, PlazoAgreementService } from '@/services/plazo-agreement.service';
 import { api, publishListing, resetDatabase, setupOperator } from './utils/helpers';
 
 // 17/11/2026, « Il faut un contrat pour publier des annonces et un contrat d'utilisation de Plazo Pro » (choice C).
@@ -204,5 +208,90 @@ describe('les contrats Plazo (API)', () => {
     expect(after.body.toSign).toEqual([]);
     const row = await prisma.plazoAgreement.findFirstOrThrow({ where: { kind: 'listing' } });
     expect(row.text).toContain('commission de 15 %');
+  });
+});
+
+// 01/12/2026 (« pouvoir inviter à signer un contrat », choice B).
+describe("l'invitation à signer les contrats Plazo", () => {
+  beforeEach(resetDatabase);
+  afterEach(() => {
+    delete process.env.PLATFORM_ADMIN_EMAILS;
+    jest.restoreAllMocks();
+  });
+  afterAll(() => prisma.$disconnect());
+
+  it('écrit le mail des contrats à signer, puis son rappel', () => {
+    const first = agreementsToSignEmail('Plazo', {
+      operatorName: 'APL Parking',
+      titles: ["Conditions d'utilisation de Plazo Pro", 'Contrat de diffusion des annonces'],
+      url: 'https://pro.plazo.fr/pro/mon-contrat',
+      reminder: false,
+    });
+    expect(first.subject).toBe('Vos contrats Plazo sont prêts à signer');
+    expect(first.text).toContain('Contrat de diffusion des annonces');
+    expect(first.html).toContain('https://pro.plazo.fr/pro/mon-contrat');
+    const one = agreementsToSignEmail('Plazo', { operatorName: 'APL', titles: ['Conditions'], url: 'u', reminder: true });
+    expect(one.subject).toBe('Rappel : votre contrat Plazo est à signer');
+  });
+
+  it('invite les gérants, relance une fois 7 jours plus tard tant que rien n’est signé', async () => {
+    const notifications = Container.get(NotificationService);
+    jest.spyOn(notifications, 'emailConfigured').mockReturnValue(true);
+    const sent = jest.spyOn(notifications, 'emailStaff').mockResolvedValue(true);
+    const admin = await setupOperator('Plazo (tests)');
+    process.env.PLATFORM_ADMIN_EMAILS = admin.manager.email;
+    const op = await setupOperator('Parking Alpha');
+    const url = `/api/internal/platform/operators/${op.operator.id}/agreements/invite`;
+
+    expect((await api().post(url).set(auth(op.token)).send({})).status).toBe(403);
+    expect((await api().post(url).set(auth(admin.token)).send({ remind: 'oui' })).body.fields).toEqual({ remind: 'invalid' });
+
+    const res = await api().post(url).set(auth(admin.token)).send({ remind: true });
+    expect(res.status).toBe(200);
+    expect(res.body.invite).toMatchObject({ recipients: 1, remindedAt: null });
+    expect(res.body.invite.sentAt).toBeTruthy();
+    expect(res.body.invite.reminderAt).toBeTruthy();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(sent.mock.calls[0][3].subject).toBe('Votre contrat Plazo est prêt à signer');
+
+    const service = Container.get(PlazoAgreementService);
+    // Not yet due.
+    expect(await service.remindDue(new Date())).toEqual({ sent: 0, skipped: 0 });
+    const later = new Date(Date.now() + AGREEMENTS_REMINDER_MS + 60_000);
+    expect(await service.remindDue(later)).toEqual({ sent: 1, skipped: 0 });
+    expect(sent.mock.calls[1][3].subject).toBe('Rappel : votre contrat Plazo est à signer');
+    // Once only.
+    expect(await service.remindDue(later)).toEqual({ sent: 0, skipped: 0 });
+    const view = await api().get(`/api/internal/platform/operators/${op.operator.id}/agreements`).set(auth(admin.token));
+    expect(view.body.invite.reminderAt).toBeNull();
+    expect(view.body.invite.remindedAt).toBeTruthy();
+
+    // Without the reminder, nothing is scheduled.
+    const quiet = await api().post(url).set(auth(admin.token)).send({ remind: false });
+    expect(quiet.body.invite.reminderAt).toBeNull();
+  });
+
+  it('ne relance pas un loueur qui a signé, et refuse quand tout est signé', async () => {
+    const notifications = Container.get(NotificationService);
+    jest.spyOn(notifications, 'emailConfigured').mockReturnValue(true);
+    const sent = jest.spyOn(notifications, 'emailStaff').mockResolvedValue(true);
+    const admin = await setupOperator('Plazo (tests)');
+    process.env.PLATFORM_ADMIN_EMAILS = admin.manager.email;
+    const op = await setupOperator('Parking Alpha');
+    const url = `/api/internal/platform/operators/${op.operator.id}/agreements/invite`;
+    await api().post(url).set(auth(admin.token)).send({});
+
+    const view = await api().get('/api/internal/agreements').set(auth(op.token));
+    const terms = view.body.agreements.find((a: any) => a.kind === 'pro_terms');
+    const signed = await api()
+      .post('/api/internal/agreements/sign')
+      .set(auth(op.token))
+      .send({ signerName: 'Jean Dupont', kinds: ['pro_terms'], read: { pro_terms: terms.textSha256 } });
+    expect(signed.status).toBe(200);
+
+    const later = new Date(Date.now() + AGREEMENTS_REMINDER_MS + 60_000);
+    expect(await Container.get(PlazoAgreementService).remindDue(later)).toEqual({ sent: 0, skipped: 1 });
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect((await api().post(url).set(auth(admin.token)).send({})).body.code).toBe('nothing_to_sign');
   });
 });

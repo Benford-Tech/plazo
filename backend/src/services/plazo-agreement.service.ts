@@ -17,11 +17,13 @@ import {
   ProPlanId,
   textSha256,
 } from '@/domain/plazo-agreements';
+import { agreementsToSignEmail } from '@/domain/account-messages';
 import { AuthenticatedStaff } from '@/interfaces/auth.interface';
 import { ValidationException } from '@/middlewares/validation.middleware';
 import { HttpException } from '@/utils/httpException';
 import { logger } from '@/utils/logger';
 import { AuditService } from './audit.service';
+import { NotificationService } from './notification.service';
 
 /** The rate written in the listing contract when neither the operator nor the platform set one: the published one. */
 const DEFAULT_COMMISSION_BPS = 1500;
@@ -58,6 +60,17 @@ export interface AgreementsView {
   plan: { id: ProPlanId; yearly: boolean; agreedMonthlyCents?: number | null } | null;
 }
 
+/** 01/12/2026: the last invitation to sign, for the platform. */
+export interface AgreementsInviteView {
+  sentAt: Date | null;
+  recipients: number | null;
+  reminderAt: Date | null;
+  remindedAt: Date | null;
+}
+
+/** The one automatic reminder, 7 days after the invitation (choice B). */
+export const AGREEMENTS_REMINDER_MS = 7 * 24 * 3600 * 1000;
+
 export interface AgreementFile {
   bytes: Buffer;
   fileName: string;
@@ -74,6 +87,7 @@ const FILE_BASE: Record<AgreementKind, string> = { pro_terms: 'conditions-plazo-
 @Service()
 export class PlazoAgreementService {
   public audit = Container.get(AuditService);
+  public notifications = Container.get(NotificationService);
 
   private async facts(operatorId: string): Promise<{ facts: AgreementFacts; sellsOnPlazo: boolean; plan: AgreementsView['plan'] }> {
     const o = await prisma.operator.findUnique({
@@ -260,7 +274,120 @@ export class PlazoAgreementService {
   }
 
   /** The platform sets the operator's Plazo Pro plan, read by the terms of use ({ plan: id | null, yearly }). */
-  public async setPlan(actor: AuthenticatedStaff, operatorId: string, body: { plan?: unknown; yearly?: unknown }): Promise<AgreementsView> {
+  /** Plateforme › loueur › Contrat: the contracts and where the invitation to sign stands. */
+  public async platformView(operatorId: string): Promise<AgreementsView & { invite: AgreementsInviteView }> {
+    const [view, o] = await Promise.all([
+      this.view(operatorId),
+      prisma.operator.findUnique({
+        where: { id: operatorId },
+        select: { agreementsInvitedAt: true, agreementsInvitedTo: true, agreementsReminderAt: true, agreementsRemindedAt: true },
+      }),
+    ]);
+    return {
+      ...view,
+      invite: {
+        sentAt: o?.agreementsInvitedAt ?? null,
+        recipients: o?.agreementsInvitedTo ?? null,
+        reminderAt: o?.agreementsReminderAt ?? null,
+        remindedAt: o?.agreementsRemindedAt ?? null,
+      },
+    };
+  }
+
+  /** Emails the active managers the contracts still to sign; how many emails left. */
+  private async emailManagers(operatorId: string, toSign: string[], reminder: boolean): Promise<{ managers: number; sent: number }> {
+    const operator = await prisma.operator.findUnique({ where: { id: operatorId }, select: { name: true } });
+    const managers = await prisma.staff.findMany({
+      where: { operatorId, role: 'manager', isActive: true, leftAt: null, deletedAt: null },
+      select: { email: true, name: true },
+    });
+    if (!managers.length) return { managers: 0, sent: 0 };
+    const email = agreementsToSignEmail(PRODUCT_NAME, {
+      operatorName: operator?.name ?? '',
+      titles: toSign,
+      url: this.notifications.proUrl('/mon-contrat'),
+      reminder,
+    });
+    const sent = await Promise.all(managers.map(m => this.notifications.emailStaff(m, 'plazo_agreements', `operator ${operatorId}`, email)));
+    return { managers: managers.length, sent: sent.filter(Boolean).length };
+  }
+
+  /**
+   * 01/12/2026 (« pouvoir inviter à signer un contrat », choice B): the platform emails the operator's managers the Plazo
+   * contracts still waiting for their signature; with `remind`, one reminder leaves alone 7 days later if one still waits.
+   */
+  public async invite(
+    actor: AuthenticatedStaff,
+    operatorId: string,
+    body: { remind?: unknown },
+    now = new Date(),
+  ): Promise<AgreementsView & { invite: AgreementsInviteView }> {
+    if (body.remind !== undefined && typeof body.remind !== 'boolean') throw new ValidationException({ remind: 'invalid' });
+    const remind = body.remind !== false;
+    const view = await this.view(operatorId);
+    if (!view.toSign.length) throw new HttpException(httpStatus.CONFLICT, 'Every Plazo contract is signed', 'nothing_to_sign');
+    if (!this.notifications.emailConfigured()) {
+      throw new HttpException(httpStatus.CONFLICT, 'Email is not configured', 'email_unavailable');
+    }
+    const titles = view.agreements.filter(a => view.toSign.includes(a.kind)).map(a => a.title);
+    const { managers, sent } = await this.emailManagers(operatorId, titles, false);
+    if (!managers) throw new HttpException(httpStatus.CONFLICT, 'The operator has no active manager', 'no_manager');
+    if (!sent) throw new HttpException(httpStatus.BAD_GATEWAY, 'The email could not be sent', 'email_failed');
+    await prisma.operator.update({
+      where: { id: operatorId },
+      data: {
+        agreementsInvitedAt: now,
+        agreementsInvitedTo: sent,
+        agreementsReminderAt: remind ? new Date(now.getTime() + AGREEMENTS_REMINDER_MS) : null,
+        agreementsRemindedAt: null,
+      },
+    });
+    await this.audit.record(
+      { id: actor.id, operatorId },
+      { action: 'plazo_agreement.invited', entityType: 'operator', entityId: operatorId, details: { kinds: view.toSign, recipients: sent, remind } },
+    );
+    return this.platformView(operatorId);
+  }
+
+  /** The 15-minute pass: the reminders due, once each, only while a contract still waits. Never throws for one operator. */
+  public async remindDue(now = new Date()): Promise<{ sent: number; skipped: number }> {
+    const due = await prisma.operator.findMany({
+      where: { agreementsReminderAt: { lte: now } },
+      select: { id: true },
+      take: 20,
+    });
+    let sent = 0;
+    let skipped = 0;
+    for (const { id } of due) {
+      // Claimed first: two passes never send it twice.
+      const claimed = await prisma.operator.updateMany({
+        where: { id, agreementsReminderAt: { lte: now } },
+        data: { agreementsReminderAt: null, agreementsRemindedAt: now },
+      });
+      if (!claimed.count) continue;
+      try {
+        const view = await this.view(id);
+        if (!view.toSign.length) {
+          skipped += 1;
+          continue;
+        }
+        const titles = view.agreements.filter(a => view.toSign.includes(a.kind)).map(a => a.title);
+        const result = await this.emailManagers(id, titles, true);
+        if (result.sent) sent += 1;
+        else skipped += 1;
+      } catch (error) {
+        logger.error(`[Agreements] Reminder failed for operator ${id}: ${(error as Error).message}`);
+        skipped += 1;
+      }
+    }
+    return { sent, skipped };
+  }
+
+  public async setPlan(
+    actor: AuthenticatedStaff,
+    operatorId: string,
+    body: { plan?: unknown; yearly?: unknown },
+  ): Promise<AgreementsView & { invite: AgreementsInviteView }> {
     const plan = body.plan === null || body.plan === '' ? null : body.plan;
     if (plan !== null && !isProPlan(plan)) throw new ValidationException({ plan: 'invalid' });
     if (body.yearly !== undefined && typeof body.yearly !== 'boolean') throw new ValidationException({ yearly: 'invalid' });
@@ -272,6 +399,6 @@ export class PlazoAgreementService {
       { id: actor.id, operatorId: actor.actingAs?.realOperatorId ?? actor.operatorId },
       { action: 'operator.pro_plan_set', entityType: 'operator', entityId: operatorId, details: { plan, yearly } },
     );
-    return this.view(operatorId);
+    return this.platformView(operatorId);
   }
 }

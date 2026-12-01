@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { adminApi } from "@/lib/api";
 import { contractDateTime, savePdf } from "@/lib/contract";
@@ -27,6 +29,15 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
     },
     onError: (err: Error) => toast.error(describeError(err)),
   });
+  const [remind, setRemind] = useState(true);
+  const invite = useMutation({
+    mutationFn: () => adminApi.inviteOperatorAgreements(operatorId, remind),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, data);
+      toast.success(t.inviteSent(data.invite?.recipients ?? 1));
+    },
+    onError: (err: Error) => toast.error(describeError(err, t.inviteErrors)),
+  });
   const files = useMutation({
     mutationFn: async (
       arg:
@@ -47,6 +58,7 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
     return <p className="text-destructive">{describeError(query.error)}</p>;
   if (!data) return null;
   const current = data.plan;
+  const sent = data.invite?.sentAt ?? null;
 
   return (
     <section
@@ -158,6 +170,42 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
           );
         })}
       </ul>
+      {data.toSign.length > 0 ? (
+        <div className="flex flex-col gap-2" data-testid="agreements-invite">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={invite.isPending}
+              onClick={() => invite.mutate()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-4 text-sm font-semibold text-lime-ink disabled:opacity-60"
+              data-testid="agreements-invite-button"
+            >
+              <Mail className="h-4 w-4" aria-hidden />
+              {invite.isPending ? t.inviting : sent ? t.inviteAgain : t.invite}
+            </button>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={remind}
+                onChange={(e) => setRemind(e.target.checked)}
+                className="h-5 w-5 accent-[#1E5E2E]"
+                data-testid="agreements-invite-remind"
+              />
+              {t.inviteRemind}
+            </label>
+          </div>
+          {sent ? (
+            <p className="text-xs text-muted-foreground" data-testid="agreements-invite-status">
+              {t.inviteLine(contractDateTime(sent), data.invite?.recipients ?? 1)}
+              {data.invite?.reminderAt
+                ? ` · ${t.reminderPlanned(contractDateTime(data.invite.reminderAt).slice(0, 10))}`
+                : data.invite?.remindedAt
+                  ? ` · ${t.reminderSent(contractDateTime(data.invite.remindedAt))}`
+                  : ""}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

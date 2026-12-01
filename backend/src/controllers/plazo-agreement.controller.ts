@@ -45,7 +45,12 @@ export class PlazoAgreementController {
   /** GET /internal/platform/operators/:id/agreements */
   public platformView = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
     res.set('Cache-Control', 'no-store');
-    res.json(await this.agreements.view(param(req, 'id')));
+    res.json(await this.agreements.platformView(param(req, 'id')));
+  });
+
+  /** POST /internal/platform/operators/:id/agreements/invite { remind? } */
+  public invite = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
+    res.json(await this.agreements.invite(req.staff, param(req, 'id'), req.body ?? {}));
   });
 
   /** PUT /internal/platform/operators/:id/pro-plan */

@@ -361,6 +361,31 @@ export function contractToSignEmail(
   );
 }
 
+/**
+ * 01/12/2026 (« pouvoir inviter à signer un contrat », choice B): the platform invites the managers to sign the Plazo
+ * contracts still waiting (terms of use, listing contract), then reminds them once 7 days later.
+ */
+export function agreementsToSignEmail(
+  productName: string,
+  data: { operatorName: string; titles: string[]; url: string; reminder: boolean },
+): EmailMessage {
+  const many = data.titles.length > 1;
+  const subject = data.reminder
+    ? `Rappel : ${many ? `vos contrats ${productName} sont` : `votre contrat ${productName} est`} à signer`
+    : `${many ? `Vos contrats ${productName} sont prêts` : `Votre contrat ${productName} est prêt`} à signer`;
+  return message(
+    productName,
+    subject,
+    many ? 'Vos contrats sont prêts à signer' : 'Votre contrat est prêt à signer',
+    [
+      `${productName} vous invite à signer pour ${data.operatorName} :`,
+      ...data.titles.map(t => `• ${t}`),
+      `Ils sont rédigés avec les chiffres de votre parking. Lisez-les puis signez-les depuis votre espace pro, page « Mon contrat » : un seul nom pour ${many ? 'les deux' : 'le signer'}. Seul un gérant peut signer.`,
+    ],
+    { label: many ? 'Lire et signer mes contrats' : 'Lire et signer mon contrat', url: data.url },
+  );
+}
+
 /** The signed contract, to the manager who signed and to the platform. */
 export function contractSignedEmail(
   productName: string,

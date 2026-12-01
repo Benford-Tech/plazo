@@ -7642,6 +7642,21 @@ export const agreementsFr = {
   planNote: "La formule est écrite dans les conditions d'utilisation. Un contrat déjà signé garde le texte signé.",
   notSigned: "Pas encore signé",
   waitingListing: "Pas demandé tant que la fiche n'est pas envoyée",
+  // 01/12/2026 (« pouvoir inviter à signer un contrat », choice B)
+  invite: "Inviter à signer par e-mail",
+  inviteAgain: "Renvoyer l'invitation",
+  inviting: "Envoi…",
+  inviteRemind: "Relancer seul dans 7 jours si rien n'est signé",
+  inviteSent: (n: number) => (n > 1 ? `Invitation envoyée à ${n} gérants.` : "Invitation envoyée au gérant."),
+  inviteLine: (date: string, n: number) => `Invitation envoyée le ${date} à ${n > 1 ? `${n} gérants` : "1 gérant"}`,
+  reminderPlanned: (date: string) => `Relance prévue le ${date}`,
+  reminderSent: (date: string) => `Relancé le ${date}`,
+  inviteErrors: {
+    nothing_to_sign: "Tout est signé : rien à envoyer.",
+    no_manager: "Ce parking n'a aucun gérant actif à inviter.",
+    email_unavailable: "L'envoi des e-mails n'est pas configuré.",
+    email_failed: "L'e-mail n'a pas pu partir. Réessayez.",
+  } as Record<string, string>,
 };
 
 // 17/11/2026 (« Branche stripe pour le paiement des abonnements plazo pro », direction B « Tout dans Plazo »).

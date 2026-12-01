@@ -212,6 +212,7 @@ describe('le fil de messages du voyageur (B)', () => {
       invite: { sent: 0, skipped: 0, failed: 0 },
       // 15/11/2026: the platform's emails « Pensez à Plazo » (no campaign here).
       campaigns: { sent: 0, skipped: 0, failed: 0 },
+      agreements: { sent: 0, skipped: 0 },
     });
   });
 
