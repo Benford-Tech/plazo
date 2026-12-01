@@ -15,7 +15,7 @@ export type AgreementKind = (typeof AGREEMENT_KINDS)[number];
 
 /** The version of each text: change it with the text, and every operator signs again. */
 export const AGREEMENT_VERSIONS: Record<AgreementKind, string> = {
-  pro_terms: '2026-11-17',
+  pro_terms: '2026-12-01',
   listing: '2026-11-17',
 };
 
@@ -38,6 +38,9 @@ export const PRO_PLANS = {
 export type ProPlanId = keyof typeof PRO_PLANS;
 export const isProPlan = (value: unknown): value is ProPlanId => typeof value === 'string' && value in PRO_PLANS;
 export const YEARLY_DISCOUNT_PERCENT = 10;
+
+/** End-of-contract export of the operator's data (01/12/2026, « rend ça payant »): a flat fee, erasure stays free. */
+const EXPORT_FEE_LABEL = '150 €';
 /** The monthly price of a yearly plan, rounded to the euro as « Mon contrat » shows it. */
 export const yearlyMonthly = (monthly: number) => Math.round((monthly * (100 - YEARLY_DISCOUNT_PERCENT)) / 100);
 
@@ -213,7 +216,7 @@ function proTerms(f: AgreementFacts): AgreementArticle[] {
       heading: '11. Les données du Loueur',
       paragraphs: [
         `Les données saisies ou reçues pour le Loueur (réservations, clients, planning, contrats, photos) restent les siennes. ${p} ne s'en sert que pour fournir le service, et peut en tirer des statistiques qui ne permettent d'identifier ni le Loueur ni ses clients.`,
-        `À la fin du contrat, le Loueur dispose de 30 jours pour exporter ses données (réservations, contrats signés, factures) ; ${p} les efface ensuite, sauf ce que la loi l'oblige à garder (les factures, dix ans).`,
+        `Pendant le contrat, les exports proposés dans l'espace pro sont compris dans la formule. À la fin du contrat, le Loueur peut demander dans les 30 jours l'export complet de ses données (réservations, contrats signés, factures), que ${p} lui fournit contre un forfait de ${EXPORT_FEE_LABEL} HT, facturé à la remise de l'export. Sans demande dans ce délai, ${p} efface les données sans frais, sauf ce que la loi l'oblige à garder (les factures, dix ans).`,
       ],
     },
     {
@@ -264,7 +267,7 @@ function proTerms(f: AgreementFacts): AgreementArticle[] {
         'Sous-traitants ultérieurs, que le Loueur autorise : Vercel (hébergement), Neon (base de données), Brevo (e-mails et SMS), Cloudflare (réception des mails), OneSignal (notifications), Meta Platforms (WhatsApp), Anthropic (lecture des mails et rédaction), AeroDataBox (numéros de vol seulement), Stripe (paiements en ligne). ' +
           `${p} prévient le Loueur de tout changement au moins 30 jours avant ; le Loueur peut s'y opposer en mettant fin au contrat. Un transfert hors de l'Union européenne est encadré par une décision d'adéquation ou par les clauses contractuelles types de la Commission européenne.`,
         `Aide au Loueur : ${p} l'aide à répondre aux demandes des personnes (accès, rectification, effacement), le prévient de toute violation de données dans les meilleurs délais et au plus tard 48 heures après en avoir eu connaissance, et lui fournit les informations utiles pour démontrer le respect de ces obligations.`,
-        "Fin du contrat : les données sont rendues au Loueur par export puis effacées, dans les conditions de l'article 11.",
+        "Fin du contrat : au choix du Loueur, les données lui sont rendues par l'export payant de l'article 11 puis effacées, ou effacées sans frais, dans les conditions de cet article.",
       ],
     },
   ];
