@@ -26,6 +26,7 @@ import { InboundWatchService } from '@/services/inbound-watch.service';
 import { ProspectingService } from '@/services/prospecting.service';
 import { TravellerWelcomeService } from '@/services/traveller-welcome.service';
 import { TravellerInviteService } from '@/services/traveller-invite.service';
+import { PlazoAgreementService } from '@/services/plazo-agreement.service';
 import { TravellerCampaignService } from '@/services/traveller-campaign.service';
 import { ValetService } from '@/services/valet.service';
 import { ExtraService } from '@/services/extra.service';
@@ -63,6 +64,7 @@ export class CronController {
   public morning = Container.get(MorningEmailService);
   public welcome = Container.get(TravellerWelcomeService);
   public invite = Container.get(TravellerInviteService);
+  public agreements = Container.get(PlazoAgreementService);
   public campaigns = Container.get(TravellerCampaignService);
   public inboundWatch = Container.get(InboundWatchService);
   public forumWatch = Container.get(ForumWatchService);
@@ -164,6 +166,16 @@ export class CronController {
     }
   }
 
+  /** 01/12/2026: the one reminder to sign the Plazo contracts. Never throws. */
+  private async agreementsPass(): Promise<{ sent: number; skipped: number } | { error: true }> {
+    try {
+      return await this.agreements.remindDue();
+    } catch (error) {
+      logger.error(`[Cron] Agreements reminder pass failed: ${(error as Error).message}`);
+      return { error: true };
+    }
+  }
+
   /** 15/11/2026: the welcome email to the travellers of the other channels. Never throws. */
   private async welcomePass(): Promise<Awaited<ReturnType<TravellerWelcomeService['run']>> | { error: true }> {
     try {
@@ -246,12 +258,13 @@ export class CronController {
     const welcome = await this.welcomePass();
     const invite = await this.invitePass();
     const campaigns = await this.campaignPass();
+    const agreements = await this.agreementsPass();
     logger.info(
-      `[Cron] Reminders: ${JSON.stringify(result)}; SMS queue: ${JSON.stringify(sms)}; SMS phone: ${JSON.stringify(phone)}; prospecting: ${JSON.stringify(prospecting)}; morning: ${JSON.stringify(morning)}; services: ${JSON.stringify(extras)}; valet: ${JSON.stringify(valet)}; WhatsApp: ${JSON.stringify(whatsapp)}; inbound: ${JSON.stringify(inbound)}; welcome: ${JSON.stringify(welcome)}; invite: ${JSON.stringify(invite)}; campaigns: ${JSON.stringify(campaigns)}`,
+      `[Cron] Reminders: ${JSON.stringify(result)}; SMS queue: ${JSON.stringify(sms)}; SMS phone: ${JSON.stringify(phone)}; prospecting: ${JSON.stringify(prospecting)}; morning: ${JSON.stringify(morning)}; services: ${JSON.stringify(extras)}; valet: ${JSON.stringify(valet)}; WhatsApp: ${JSON.stringify(whatsapp)}; inbound: ${JSON.stringify(inbound)}; welcome: ${JSON.stringify(welcome)}; invite: ${JSON.stringify(invite)}; campaigns: ${JSON.stringify(campaigns)}; agreements: ${JSON.stringify(agreements)}`,
     );
     res
       .status(statusOf(result.sent + result.failed, result.failed))
-      .json({ ...result, sms, prospecting, morning, extras, valet, whatsapp, phone, inbound, welcome, invite, campaigns });
+      .json({ ...result, sms, prospecting, morning, extras, valet, whatsapp, phone, inbound, welcome, invite, campaigns, agreements });
   });
 
   /** GET /internal/cron/morning-email: « Mail du matin » due now, for a dedicated job (also run by remind-tomorrow). */

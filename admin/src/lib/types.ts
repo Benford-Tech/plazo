@@ -2331,6 +2331,13 @@ export interface Agreements {
   toSign: AgreementKind[];
   canSign: boolean;
   plan: { id: ProPlanId; yearly: boolean } | null;
+  /** Platform view only (01/12/2026): the last invitation to sign and its one reminder. */
+  invite?: {
+    sentAt: string | null;
+    recipients: number | null;
+    reminderAt: string | null;
+    remindedAt: string | null;
+  };
 }
 
 // ---- The parking's own contract (26/10/2026, choice A « Mon PDF », register R-A) ---------------------------------------
