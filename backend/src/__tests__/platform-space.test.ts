@@ -935,7 +935,10 @@ describe('invitations', () => {
       email: 'm.martin@example.com',
       operatorName: 'Parking Invité',
       role: 'manager',
-      stores: { playStoreUrl: 'https://play.google.com/store/apps/details?id=com.benfordtech.plazopro', appStoreUrl: 'https://apps.apple.com/fr/app/plazo-pro-%C3%A9quipes-parking/id6821635650' },
+      stores: {
+        playStoreUrl: 'https://play.google.com/store/apps/details?id=com.benfordtech.plazopro',
+        appStoreUrl: 'https://apps.apple.com/fr/app/plazo-pro-%C3%A9quipes-parking/id6821635650',
+      },
     });
     const accepted = await api().post('/api/internal/auth/invitation/accept').send({ token, password: 'mon-nouveau-mot-de-passe' });
     expect(accepted.status).toBe(200);
