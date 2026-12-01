@@ -3146,7 +3146,7 @@ Le nom du produit doit rester dans UN seul fichier de configuration (il peut enc
   le fonctionnement réel et remplis avec les chiffres du loueur (`domain/plazo-agreements.ts` : `agreementDocument`, `textSha256`,
   `buildAgreementPdf` ; raison sociale, adresse, SIRET de « Informations de facturation », commission `commissionBps` sinon
   `PLATFORM_COMMISSION_BPS` sinon 15 %, `Operator.proPlan` / `proPlanYearly`), **projets à faire relire par un juriste** ;
-  `AGREEMENT_VERSIONS` : changer la date avec le texte fait signer de nouveau. Table `plazo_agreements` (migration `plazo_agreements` :
+  `AGREEMENT_VERSIONS` : changer la date avec le texte fait signer de nouveau. **Export de fin de contrat payant (01/12/2026, « rend ça payant », 150 € HT, effacement gratuit)** : article 11 des conditions (`EXPORT_FEE_LABEL`) : les exports de l'espace pro restent compris pendant le contrat ; à la fin, l'export complet demandé dans les 30 jours coûte un forfait de 150 € HT, facturé à la remise ; sans demande, effacement sans frais ; annexe RGPD « au choix du Loueur » ; `pro_terms` passe à la version 2026-12-01 (les gérants signent de nouveau). Table `plazo_agreements` (migration `plazo_agreements` :
   texte signé mot pour mot, son SHA-256, signataire, IP, navigateur, PDF signé et preuve en base, unique par loueur, genre et
   version) ; `PlazoAgreementService`. Routes : `GET /internal/agreements` (gérants : les deux textes, `signed`, `history`,
   `sellsOnPlazo` = une fiche envoyée ou en ligne, `toSign` = les conditions, et le contrat de diffusion une fois la fiche envoyée,
