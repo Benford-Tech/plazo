@@ -1297,6 +1297,23 @@ export const de: Dict = {
     write: "Schreiben",
     book: "Buchen",
     meeting: "Treffpunkt",
+    // 02/12/2026: the « Comparatif » look (after parkingorly.fr).
+    compare: {
+      full: (nights: string) => `Ausgebucht: ${nights}. Diese Nächte sind online nicht mehr buchbar.`,
+      seePrices: "Preise ansehen",
+      tableTitle: "Shuttle oder Valet?",
+      shuttle: "Shuttle",
+      valet: "Valet",
+      rideRow: "Bis zum Terminal",
+      rideShuttle: (minutes: number | null) => (minutes ? `${minutes} Min. mit dem Shuttle` : "Mit dem Shuttle"),
+      rideValet: "Ihr Auto wartet am Terminal auf Sie",
+      keysRow: "Ihre Schlüssel",
+      keysKept: "Sie behalten sie",
+      keysHanded: "Dem Valet übergeben",
+      dropRow: "Bei der Abreise",
+      dropShuttle: "Sie parken auf dem Parkplatz",
+      dropValet: "Sie lassen das Auto am Terminal",
+    },
     parkSteps: [["Buchen und bezahlen", "Online, in zwei Minuten: Ihr Platz ist reserviert."], ["Die Abfahrt", "Parken Sie, der Shuttle bringt Sie zum Terminal."], ["Die Rückkehr", "Melden Sie sich bei der Landung, der Shuttle holt Sie ab."]] as [string, string][],
     valetSteps: [["Sie kommen an", "Der Fahrer erwartet Sie am Treffpunkt."], ["Er nimmt Ihre Schlüssel", "Das Übergabeprotokoll wird gemeinsam gemacht."], ["Sie reisen", "Ihr Auto bleibt während Ihrer Reise auf dem Parkplatz."], ["Sie landen", "Ihr Auto wartet bei Ihrer Rückkehr auf Sie."]] as [string, string][],
     form: {

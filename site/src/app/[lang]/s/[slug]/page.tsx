@@ -8,7 +8,7 @@ import { fr } from "@/lib/fr";
 import { enterLocaleFrom } from "@/lib/i18n/server";
 import { lp } from "@/lib/i18n/runtime";
 import { parkingFaq } from "@/lib/parking-more";
-import { loadSite, previewOf, requestHost, type SiteSearch } from "@/lib/parking-site-load";
+import { loadFullNights, loadSite, previewOf, requestHost, type SiteSearch } from "@/lib/parking-site-load";
 import { openGraph, parkingMetaDescription } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 import { faqLd, parkingLd } from "@/lib/structured-data";
@@ -55,14 +55,15 @@ export default async function ParkingSitePage({ params, searchParams }: { params
     const host = await requestHost();
     if (host && host !== site.domain) redirect(`https://${site.domain}/`);
   }
+  const fullNights = await loadFullNights(site);
   return (
     <>
       {!site.preview && !data.parking.isDemo && <JsonLd data={[parkingLd(siteUrl(), data, parkingMetaDescription(data)), faqLd(parkingFaq(data))]} />}
       {/* A preview follows the pro space's form as it is typed (24/11/2026). */}
       {site.preview ? (
-        <LivePreview site={site} data={data} idempotencyKey={randomUUID()} />
+        <LivePreview site={site} data={data} idempotencyKey={randomUUID()} fullNights={fullNights} />
       ) : (
-        <ParkingSite site={site} data={data} idempotencyKey={randomUUID()} />
+        <ParkingSite site={site} data={data} idempotencyKey={randomUUID()} fullNights={fullNights} />
       )}
     </>
   );

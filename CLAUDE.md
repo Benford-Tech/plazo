@@ -673,6 +673,17 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      parking a le service `valet`) ; prix sur trois tuiles sombres ; le n-ième bloc texte prend la n-ième photo de la fiche, à
      gauche puis à droite (`photoBeside`, `site-text-photo`), seul sans photo ; pied de page noir. Les photos de la fiche restent en
      couleur. Espace pro : « Prestige » dans Présentation. Test `ParkingSite.test.tsx`, `operator-site.test.ts`.
+   - **Modèle « Comparatif » (02/12/2026, « https://www.parkingorly.fr/ ce model » → « A », maquettes
+     https://claude.ai/artifact/Q83cj1SkUCTMjwnf1rWRey)** : `SITE_THEMES` + `compare` (migration `site_compare`, CHECK) ; le déroulé de
+     parkingorly.fr avec les blocs de Plazo : bandeau ambre « ⚠ Complet : sam. 20 déc., dim. 21 déc. Ces nuits ne se réservent plus en
+     ligne. » et le téléphone, d'après les nuits complètes des 14 prochains jours (`loadFullNights` de `lib/parking-site-load.ts` : ce mois
+     et le suivant par `GET /public/booking-pages/:slug/nights`, lus seulement pour ce style ou un aperçu ; `fullNightsLabel` de
+     `lib/parking-site.ts`, 4 nuits nommées puis « … » ; rien quand Plazo ne répond pas ou qu'aucune nuit n'est complète), barre de contact,
+     titre simple sur un dégradé clair, « Réserver » et « Voir les tarifs », quatre pastilles cochées (`trustTiles`) ; les prix en trois
+     cartes avec chacune « Réserver » ; dans « L'essentiel », le tableau « Navette ou voiturier ? » (à l'aller, jusqu'au terminal, clés)
+     seulement quand le parking a les deux (`ShuttleOrValet`) ; étapes numérotées (celles du voiturier pour un parking voiturier seul) ; vos
+     textes à côté des photos de la fiche, comme Prestige. Textes `parkingSite.compare` dans les neuf langues. Tests `ParkingSite.test.tsx`,
+     `operator-site.test.ts`. Pas encore : les terminaux et compagnies de parkingorly.fr.
    - **Aperçu en direct dans « Mon site », choix A côte à côte (24/11/2026, « Il faut un aperçu du site en cours d'édition »)** :
      dès `xl`, le site à droite du formulaire (`components/site/SitePreview.tsx`) : la page du site avec la clé d'aperçu
      (`previewUrl`) dans un cadre, dessinée à 1 280 px (Ordinateur) ou 390 px (Téléphone) puis réduite, bouton Recharger ; chaque

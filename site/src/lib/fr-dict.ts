@@ -1440,6 +1440,23 @@ const frBase = {
     write: "Écrire",
     book: "Réserver",
     meeting: "Rendez-vous",
+    // 02/12/2026: the « Comparatif » look (after parkingorly.fr).
+    compare: {
+      full: (nights: string) => `Complet : ${nights}. Ces nuits ne se réservent plus en ligne.`,
+      seePrices: "Voir les tarifs",
+      tableTitle: "Navette ou voiturier ?",
+      shuttle: "Navette",
+      valet: "Voiturier",
+      rideRow: "Jusqu’au terminal",
+      rideShuttle: (minutes: number | null) => (minutes ? `${minutes} min en navette` : "En navette"),
+      rideValet: "Votre voiture vous attend au terminal",
+      keysRow: "Vos clés",
+      keysKept: "Vous les gardez",
+      keysHanded: "Confiées au voiturier",
+      dropRow: "À l’aller",
+      dropShuttle: "Vous vous garez au parking",
+      dropValet: "Vous laissez la voiture au terminal",
+    },
     parkSteps: [["Réservez et payez", "En ligne, en deux minutes : votre place est tenue."], ["Le départ", "Garez-vous, la navette vous conduit au terminal."], ["Le retour", "Prévenez-nous à l’atterrissage, la navette vient vous chercher."]] as [string, string][],
     valetSteps: [["Vous arrivez", "Le voiturier vous attend au rendez-vous."], ["Il prend vos clés", "Un état des lieux est fait ensemble."], ["Vous voyagez", "Votre voiture reste au parking pendant votre voyage."], ["Vous atterrissez", "Votre voiture vous attend au retour."]] as [string, string][],
     form: {

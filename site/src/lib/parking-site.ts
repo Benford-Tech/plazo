@@ -1,4 +1,5 @@
 import { lp } from "@/lib/i18n/runtime";
+import { fr } from "@/lib/fr";
 import type { ParkingSiteInfo, SiteDestination } from "@/lib/types";
 
 /**
@@ -38,3 +39,27 @@ export const PAGE_BLOCKS = {
   contact: ["contact", "access"],
   "mentions-legales": [],
 } as const;
+
+/** How far ahead the « Comparatif » look warns of full nights (02/12/2026). */
+export const FULL_NIGHTS_AHEAD = 14;
+
+/**
+ * « Comparatif » (02/12/2026, after parkingorly.fr): the full nights of the next two weeks, as the warning band says them
+ * (« sam. 20 déc., dim. 21 déc. »); null when every night has room. Four named at most, then « … ».
+ */
+export function fullNightsLabel(full: string[], today: string): string | null {
+  const start = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(start)) return null;
+  const end = start + FULL_NIGHTS_AHEAD * 86_400_000;
+  const nights = [...new Set(full)]
+    .map(day => ({ day, at: Date.parse(`${day}T00:00:00Z`) }))
+    .filter(n => !Number.isNaN(n.at) && n.at >= start && n.at < end)
+    .sort((a, b) => a.at - b.at);
+  if (nights.length === 0) return null;
+  const d = fr.dates;
+  const named = nights.slice(0, 4).map(({ at }) => {
+    const date = new Date(at);
+    return d.day(d.weekdays[date.getUTCDay()]!, date.getUTCDate(), d.months[date.getUTCMonth()]!);
+  });
+  return nights.length > 4 ? `${named.join(", ")}…` : named.join(", ");
+}

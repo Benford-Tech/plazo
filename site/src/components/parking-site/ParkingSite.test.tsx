@@ -268,6 +268,40 @@ describe("le site du parking", () => {
     expect(screen.getByText("Troisième texte.").closest("[data-testid=site-text-photo]")).toBeNull();
   });
 
+  it("modèle « Comparatif » (02/12/2026, d'après parkingorly.fr) : nuits complètes, deux boutons, offres à réserver, navette ou voiturier", () => {
+    const both = { ...data, parking: { ...data.parking, services: ["shuttle", "valet"], photos: ["https://example.test/a.jpg"] } };
+    const blocks = [block("booking"), block("highlights"), block("pricing"), block("steps"), block("text", { id: "t1", title: "Au terminal en 8 min", text: "La navette vous attend." })];
+    render(
+      <ParkingSite
+        idempotencyKey="k"
+        data={{ ...both, parking: { ...both.parking, pricing: { tiers: [{ days: 3, priceCents: 3400 }, { days: 7, priceCents: 5400 }, { days: 14, priceCents: 8900 }], extraDayPriceCents: null } } }}
+        site={site(blocks, { theme: "compare" })}
+        fullNights={{ today: "2026-12-14", full: ["2026-12-20", "2026-12-21", "2027-01-30", "2026-12-01"] }}
+      />,
+    );
+    // Only the nights of the next two weeks, the parking's phone beside them.
+    const band = screen.getByTestId("site-full-nights");
+    expect(band).toHaveTextContent("Complet : dim. 20 déc., lun. 21 déc.");
+    expect(band).toHaveTextContent("04 72 00 00 00");
+    expect(band).not.toHaveTextContent("janv.");
+    const hero = within(screen.getByTestId("site-hero"));
+    expect(hero.getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/s/cedres#tarifs");
+    expect(within(screen.getByTestId("site-chips")).getAllByRole("listitem").length).toBeGreaterThan(0);
+    const cards = within(screen.getByTestId("site-price-cards"));
+    expect(cards.getAllByRole("link", { name: /Réserver/ })).toHaveLength(3);
+    const table = within(screen.getByTestId("site-compare"));
+    expect(table.getByText("8 min en navette")).toBeInTheDocument();
+    expect(table.getByText("Confiées au voiturier")).toBeInTheDocument();
+    expect(within(screen.getByTestId("site-steps")).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByTestId("site-text-photo").querySelector("img")).toHaveAttribute("src", "https://example.test/a.jpg");
+  });
+
+  it("modèle « Comparatif » : pas de bandeau sans nuit complète, ni de tableau sans voiturier", () => {
+    render(<ParkingSite idempotencyKey="k" data={data} site={site([block("highlights")], { theme: "compare" })} fullNights={{ today: "2026-12-14", full: [] }} />);
+    expect(screen.queryByTestId("site-full-nights")).toBeNull();
+    expect(screen.queryByTestId("site-compare")).toBeNull();
+  });
+
   it("pied de page « Plan d'accès » (25/11/2026) : plan, adresse, horaires, appel, itinéraire, liens et société", () => {
     const withHours = { ...data, parking: { ...data.parking, openingHours: "Ouvert 24h/24" } };
     render(

@@ -71,7 +71,13 @@ export function withDraft(site: ParkingSiteInfo, draft: SiteDraft): ParkingSiteI
   return next;
 }
 
-export function LivePreview(props: { site: ParkingSiteInfo; data: ParkingResponse; idempotencyKey: string; page?: string | null }) {
+export function LivePreview(props: {
+  site: ParkingSiteInfo;
+  data: ParkingResponse;
+  idempotencyKey: string;
+  page?: string | null;
+  fullNights?: { today: string; full: string[] } | null;
+}) {
   const [draft, setDraft] = useState<SiteDraft | null>(null);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {

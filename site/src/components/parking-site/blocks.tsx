@@ -77,8 +77,55 @@ function Highlights({ site, data, block }: BlockProps) {
       ) : (
         <TrustBand tiles={tiles} />
       )}
+      {site.theme === "compare" && <ShuttleOrValet data={data} />}
       {facts && <p className="text-[14px] font-medium text-soft">{facts}</p>}
     </Section>
+  );
+}
+
+/**
+ * « Comparatif » (02/12/2026, after parkingorly.fr): when the parking offers both the shuttle and the valet, the two side
+ * by side, from what it set in Plazo only.
+ */
+function ShuttleOrValet({ data }: { data: BlockContext["data"] }) {
+  const t = fr.parkingSite.compare;
+  const { parking } = data;
+  if (!parking.services.includes("shuttle") || !parking.services.includes("valet")) return null;
+  const rows: [string, string, string][] = [
+    [t.dropRow, t.dropShuttle, t.dropValet],
+    [t.rideRow, t.rideShuttle(parking.shuttleMinutes || null), t.rideValet],
+    [t.keysRow, t.keysKept, t.keysHanded],
+  ];
+  return (
+    <div data-testid="site-compare" className="flex flex-col gap-2 pt-2">
+      <h3 className="text-[17px] font-bold">{t.tableTitle}</h3>
+      <div className={`${card} overflow-x-auto`}>
+        <table className="w-full min-w-[300px] border-collapse text-[14.5px]">
+          <thead>
+            <tr className="text-left">
+              <td className="border-b border-line-soft px-4 py-2.5" />
+              <th scope="col" className="border-b border-line-soft px-4 py-2.5 font-bold">
+                {t.shuttle}
+              </th>
+              <th scope="col" className="border-b border-line-soft px-4 py-2.5 font-bold">
+                {t.valet}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft">
+            {rows.map(([label, shuttle, valet]) => (
+              <tr key={label}>
+                <th scope="row" className="px-4 py-2.5 text-left font-medium text-soft">
+                  {label}
+                </th>
+                <td className="px-4 py-2.5">{shuttle}</td>
+                <td className="px-4 py-2.5">{valet}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -127,7 +174,15 @@ function Steps({ site, data, block }: BlockProps) {
   const more = fr.parkingMore;
   const shuttle = parking.services.includes("shuttle") && parking.shuttleMinutes;
   const prestige = site.theme === "prestige";
-  const numbered = site.theme === "park" ? fr.parkingSite.parkSteps : site.theme === "valet" ? fr.parkingSite.valetSteps : null;
+  const valetOnly = parking.services.includes("valet") && !parking.services.includes("shuttle");
+  const numbered =
+    site.theme === "park"
+      ? fr.parkingSite.parkSteps
+      : site.theme === "valet" || (site.theme === "compare" && valetOnly)
+        ? fr.parkingSite.valetSteps
+        : site.theme === "compare"
+          ? fr.parkingSite.parkSteps
+          : null;
   const greyCards = prestige ? (parking.services.includes("valet") ? fr.parkingSite.valetSteps : fr.parkingSite.parkSteps) : null;
   return (
     <Section id="deroulement" title={block.title ?? fr.parking.howItGoes}>
@@ -202,6 +257,7 @@ function Pricing({ site, data, block }: BlockProps) {
   const cards = isRich(site) ? priceCards(rows) : [];
   // « Prestige »: the three prices on dark tiles.
   const dark = site.theme === "prestige";
+  const offers = site.theme === "compare";
   return (
     <Section id="tarifs" title={block.title ?? more.prices}>
       {cards.length > 0 ? (
@@ -219,6 +275,13 @@ function Pricing({ site, data, block }: BlockProps) {
                 <span className={dark ? "text-[17px] font-bold" : "eyebrow"}>{more.days(row.days)}</span>
                 <span className={`leading-none tabular-nums ${dark ? "text-[30px] font-medium" : "text-[32px] font-extrabold"}`}>{formatEuros(row.priceCents)}</span>
                 <span className={`text-[13.5px] tabular-nums ${dark ? "text-white/75" : "text-soft"}`}>{fr.parkingSite.perDay(formatEuros(Math.round(row.priceCents / row.days)))}</span>
+                {offers && (
+                  // « Comparatif »: each price is an offer to book.
+                  <a href={sitePath(site, null, "#reserver")} className="mt-2 rounded-[10px] bg-[var(--ps-accent)] px-4 py-2 text-[14px] font-semibold text-[var(--ps-ink)] no-underline">
+                    {fr.parkingSite.book}
+                    <span className="sr-only"> : {more.days(row.days)}</span>
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -368,7 +431,7 @@ function Contact({ site, data, block }: BlockProps) {
  * text in two. Without a photo left, the text stands alone.
  */
 function photoBeside(site: ParkingSiteInfo, data: BlockContext["data"], block: SiteBlock): { url: string; left: boolean } | null {
-  if (site.theme !== "prestige") return null;
+  if (site.theme !== "prestige" && site.theme !== "compare") return null;
   const index = knownBlocks(site.blocks)
     .filter(b => b.kind === "text" && b.text)
     .findIndex(b => b.id === block.id);

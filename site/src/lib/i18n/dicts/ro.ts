@@ -1376,6 +1376,23 @@ export const ro: Dict = {
     write: "Scrieți",
     book: "Rezervați",
     meeting: "Punct de întâlnire",
+    // 02/12/2026: the « Comparatif » look (after parkingorly.fr).
+    compare: {
+      full: (nights: string) => `Complet: ${nights}. Aceste nopți nu mai pot fi rezervate online.`,
+      seePrices: "Vezi tarifele",
+      tableTitle: "Navetă sau valet?",
+      shuttle: "Navetă",
+      valet: "Valet",
+      rideRow: "Până la terminal",
+      rideShuttle: (minutes: number | null) => (minutes ? `${minutes} min cu naveta` : "Cu naveta"),
+      rideValet: "Mașina vă așteaptă la terminal",
+      keysRow: "Cheile",
+      keysKept: "Le păstrați",
+      keysHanded: "Predate valetului",
+      dropRow: "La plecare",
+      dropShuttle: "Parcați în parcare",
+      dropValet: "Lăsați mașina la terminal",
+    },
     parkSteps: [["Rezervați și plătiți", "Online, în două minute: locul vă este păstrat."], ["Plecarea", "Parcați, iar naveta vă duce la terminal."], ["Întoarcerea", "Anunțați-ne la aterizare, iar naveta vine după dumneavoastră."]] as [string, string][],
     valetSteps: [["Ajungeți", "Șoferul vă așteaptă la punctul de întâlnire."], ["Vă preia cheile", "Starea mașinii se verifică împreună."], ["Călătoriți", "Mașina rămâne în parcare pe durata călătoriei."], ["Aterizați", "Mașina vă așteaptă la întoarcere."]] as [string, string][],
     form: {
