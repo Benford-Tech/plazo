@@ -8,6 +8,7 @@ import { OperatorAgreementsCard } from "./OperatorAgreementsCard";
 const api = vi.hoisted(() => ({
   getOperatorAgreements: vi.fn(),
   inviteOperatorAgreements: vi.fn(),
+  setOperatorAgreementsStart: vi.fn(),
 }));
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
@@ -31,6 +32,7 @@ const base: Agreements = {
   toSign: ["pro_terms"],
   canSign: false,
   plan: null,
+  startOn: null,
   invite: { sentAt: null, recipients: null, reminderAt: null, remindedAt: null },
 } as unknown as Agreements;
 
@@ -76,5 +78,28 @@ describe("OperatorAgreementsCard · invitation à signer", () => {
     renderCard();
     await screen.findByTestId("operator-agreements");
     expect(screen.queryByTestId("agreements-invite")).toBeNull();
+  });
+});
+
+describe("OperatorAgreementsCard · date de début (02/12/2026)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("pose une date pour les deux contrats, puis revient à la signature", async () => {
+    api.getOperatorAgreements.mockResolvedValue(base);
+    api.setOperatorAgreementsStart.mockResolvedValue({ ...base, startOn: "2027-01-01" });
+    renderCard();
+    expect(await screen.findByTestId("agreements-start-signature")).toBeChecked();
+    expect(screen.getByTestId("agreements-start-save")).toBeDisabled();
+    await userEvent.click(screen.getByTestId("agreements-start-dated"));
+    expect(screen.getByTestId("agreements-start-save")).toBeDisabled();
+    await userEvent.type(screen.getByTestId("agreements-start-day"), "2027-01-01");
+    await userEvent.click(screen.getByTestId("agreements-start-save"));
+    await waitFor(() => expect(api.setOperatorAgreementsStart).toHaveBeenCalledWith("op1", "2027-01-01"));
+    expect(await screen.findByText("Pas encore signé · début le 1er janvier 2027")).toBeInTheDocument();
+
+    api.setOperatorAgreementsStart.mockResolvedValue({ ...base, startOn: null });
+    await userEvent.click(screen.getByTestId("agreements-start-signature"));
+    await userEvent.click(screen.getByTestId("agreements-start-save"));
+    await waitFor(() => expect(api.setOperatorAgreementsStart).toHaveBeenLastCalledWith("op1", null));
   });
 });

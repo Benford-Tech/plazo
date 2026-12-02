@@ -1,7 +1,16 @@
 import { PDFDocument } from 'pdf-lib';
 import { Container } from 'typedi';
 import prisma from '@/database';
-import { agreementDocument, AgreementFacts, agreementText, buildAgreementPdf, checkSignRequest, textSha256 } from '@/domain/plazo-agreements';
+import {
+  agreementDocument,
+  AgreementFacts,
+  agreementText,
+  buildAgreementPdf,
+  checkSignRequest,
+  frenchDay,
+  isStartDay,
+  textSha256,
+} from '@/domain/plazo-agreements';
 import { agreementsToSignEmail } from '@/domain/account-messages';
 import { NotificationService } from '@/services/notification.service';
 import { AGREEMENTS_REMINDER_MS, PlazoAgreementService } from '@/services/plazo-agreement.service';
@@ -53,6 +62,20 @@ describe('les contrats Plazo (domaine)', () => {
     expect(listing).toContain('le lundi qui suit la semaine');
     expect(listing).toContain("Mandat d'encaissement");
     expect(listing).toContain('2019/1150');
+  });
+
+  it('écrit la date de début dans les deux contrats, rien sans date (02/12/2026)', () => {
+    expect(frenchDay('2027-01-01')).toBe('1er janvier 2027');
+    expect(frenchDay('2027-03-15')).toBe('15 mars 2027');
+    expect(isStartDay('2027-02-28')).toBe(true);
+    expect(isStartDay('2027-02-30')).toBe(false);
+    expect(isStartDay('2040-01-01')).toBe(false);
+    expect(isStartDay('01/01/2027')).toBe(false);
+    for (const kind of ['pro_terms', 'listing'] as const) {
+      expect(agreementText(agreementDocument(kind, facts({ startOn: '2027-01-01' })))).toContain('Le contrat prend effet le 1er janvier 2027.');
+      expect(agreementText(agreementDocument(kind, facts()))).not.toContain('prend effet');
+      expect(textSha256(agreementDocument(kind, facts({ startOn: null })))).toBe(textSha256(agreementDocument(kind, facts())));
+    }
   });
 
   it("change d'empreinte quand un chiffre change", () => {
@@ -117,7 +140,25 @@ describe('les contrats Plazo (API)', () => {
     expect(planned.status).toBe(200);
     expect(planned.body.plan).toMatchObject({ id: 'complet', yearly: true });
 
+    // The platform sets the day both contracts take effect (02/12/2026).
+    const startUrl = `/api/internal/platform/operators/${op.operator.id}/agreements/start`;
+    expect((await api().put(startUrl).set(auth(op.token)).send({ startOn: '2027-01-01' })).status).toBe(403);
+    expect((await api().put(startUrl).set(auth(admin.token)).send({ startOn: '2027-02-30' })).body.fields).toEqual({ startOn: 'invalid' });
+    const started = await api().put(startUrl).set(auth(admin.token)).send({ startOn: '2027-01-01' });
+    expect(started.status).toBe(200);
+    expect(started.body.startOn).toBe('2027-01-01');
+
     let view = await api().get('/api/internal/agreements').set(auth(op.token));
+    expect(view.status).toBe(200);
+    expect(view.body.startOn).toBe('2027-01-01');
+    expect(
+      view.body.agreements
+        .find((a: any) => a.kind === 'pro_terms')
+        .articles.map((a: any) => a.paragraphs.join(' '))
+        .join(' '),
+    ).toContain('Le contrat prend effet le 1er janvier 2027.');
+    expect((await api().put(startUrl).set(auth(admin.token)).send({ startOn: null })).body.startOn).toBeNull();
+    view = await api().get('/api/internal/agreements').set(auth(op.token));
     expect(view.status).toBe(200);
     // No listing sent yet: only the terms of use are asked for.
     expect(view.body).toMatchObject({ sellsOnPlazo: false, toSign: ['pro_terms'], canSign: true });

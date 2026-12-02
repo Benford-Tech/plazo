@@ -57,7 +57,28 @@ export interface AgreementFacts {
   payoutSchedule: PayoutScheduleId;
   /** `agreedMonthlyCents`: the monthly price excluding VAT agreed with the platform (24/11/2026), instead of the grid's. */
   plan: { id: ProPlanId; yearly: boolean; agreedMonthlyCents?: number | null } | null;
+  /** 02/12/2026 (« mettre une date de début au contrat »): the day both contracts take effect, « AAAA-MM-JJ », set by the
+   * platform; null = from the signature, and the text says nothing about it (as before). */
+  startOn?: string | null;
 }
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/** « 1er janvier 2027 », « 15 mars 2027 ». */
+export function frenchDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return `${d === 1 ? '1er' : d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** The day is a real calendar day « AAAA-MM-JJ » from 2026 to 2030. */
+export function isStartDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return y >= 2026 && y <= 2030 && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+const startParagraph = (f: AgreementFacts): string[] => (f.startOn ? [`Le contrat prend effet le ${frenchDay(f.startOn)}.`] : []);
 
 export interface AgreementArticle {
   heading: string;
@@ -172,6 +193,7 @@ function proTerms(f: AgreementFacts): AgreementArticle[] {
     {
       heading: '5. Durée et fin du contrat',
       paragraphs: [
+        ...startParagraph(f),
         "Au mois, le contrat est sans engagement de durée : le Loueur y met fin à tout moment, pour la fin du mois en cours. À l'année, il est conclu pour douze mois et se renouvelle pour douze mois, sauf si le Loueur y met fin au moins un mois avant l'échéance.",
         `Le Loueur y met fin par e-mail à ${f.supportEmail}. ${p} peut y mettre fin avec un préavis de trois mois, ou après une mise en demeure restée sans effet pendant 30 jours en cas de manquement grave du Loueur.`,
       ],
@@ -362,6 +384,7 @@ function listing(f: AgreementFacts): AgreementArticle[] {
     {
       heading: '13. Durée, suspension et fin',
       paragraphs: [
+        ...startParagraph(f),
         'Le contrat est conclu sans durée. Le Loueur peut retirer sa fiche à tout moment ; les réservations déjà faites sont honorées.',
         `${p} peut y mettre fin avec un préavis de 30 jours, en disant pourquoi. En cas de manquement grave (fiche trompeuse, réservations non honorées, fraude), ${p} peut suspendre la fiche sans attendre, en donnant au Loueur le motif par écrit, et le Loueur peut le contester par le moyen de l'article 15.`,
       ],

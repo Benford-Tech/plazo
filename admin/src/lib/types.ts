@@ -2331,6 +2331,8 @@ export interface Agreements {
   toSign: AgreementKind[];
   canSign: boolean;
   plan: { id: ProPlanId; yearly: boolean } | null;
+  /** 02/12/2026: the day both contracts take effect, « AAAA-MM-JJ »; null = at signature. */
+  startOn?: string | null;
   /** Platform view only (01/12/2026): the last invitation to sign and its one reminder. */
   invite?: {
     sentAt: string | null;

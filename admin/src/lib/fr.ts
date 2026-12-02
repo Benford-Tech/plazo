@@ -7640,6 +7640,16 @@ export const agreementsFr = {
   planYearly: "À l'année (−10 %)",
   planSaved: "Formule enregistrée : les conditions d'utilisation la reprennent.",
   planNote: "La formule est écrite dans les conditions d'utilisation. Un contrat déjà signé garde le texte signé.",
+  // 02/12/2026 (« mettre une date de début au contrat », choice A: one day for both)
+  startLabel: "Début du contrat",
+  startAtSignature: "À la signature",
+  startOn: "Le",
+  startSave: "Enregistrer",
+  startSaved: (day: string | null) =>
+    day ? `Les deux contrats prennent effet le ${day}.` : "Les deux contrats prennent effet à leur signature.",
+  startNote: "Écrit dans les deux contrats. Un contrat déjà signé garde le texte signé.",
+  startShort: (day: string) => `début le ${day}`,
+  startErrors: { invalid: "Date invalide (de 2026 à 2030)." } as Record<string, string>,
   notSigned: "Pas encore signé",
   waitingListing: "Pas demandé tant que la fiche n'est pas envoyée",
   // 01/12/2026 (« pouvoir inviter à signer un contrat », choice B)
