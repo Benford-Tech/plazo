@@ -122,9 +122,11 @@ export function blocksOf(stored: unknown): SiteBlock[] {
  * after the sites the manager showed (24/11/2026, aerpark.fr and onevalet.fr, « tout »): « park » (a shuttle car park:
  * contact bar, two buttons, numbered steps, ticked strengths) and « valet » (title and photo side by side, the journey in
  * four steps, the services with their price); then « prestige » (26/11/2026, d'après yourvaletbrothers.com): black and white, a white contact bar, a black header, the
- * banner photo in greys, the steps on grey cards, the prices on dark tiles and the manager's texts beside the listing's photos.
+ * banner photo in greys, the steps on grey cards, the prices on dark tiles and the manager's texts beside the listing's photos;
+ * then « compare » (02/12/2026, d'après parkingorly.fr, choix A): a warning band with the full nights, a plain title with two
+ * buttons and four chips, the prices as offer cards, a shuttle-or-valet table, steps 01 · 02 · 03 and texts beside photos.
  */
-export const SITE_THEMES = ['simple', 'showcase', 'night', 'postcard', 'home', 'express', 'park', 'valet', 'prestige'] as const;
+export const SITE_THEMES = ['simple', 'showcase', 'night', 'postcard', 'home', 'express', 'park', 'valet', 'prestige', 'compare'] as const;
 export type SiteTheme = (typeof SITE_THEMES)[number];
 export const readTheme = (value: unknown): SiteTheme | null => ((SITE_THEMES as readonly unknown[]).includes(value) ? (value as SiteTheme) : null);
 

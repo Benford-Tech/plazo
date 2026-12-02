@@ -2331,6 +2331,8 @@ export interface Agreements {
   toSign: AgreementKind[];
   canSign: boolean;
   plan: { id: ProPlanId; yearly: boolean } | null;
+  /** 02/12/2026: the day both contracts take effect, « AAAA-MM-JJ »; null = at signature. */
+  startOn?: string | null;
   /** Platform view only (01/12/2026): the last invitation to sign and its one reminder. */
   invite?: {
     sentAt: string | null;
@@ -3156,7 +3158,7 @@ export interface SiteSettings {
   accent: string;
   blocks: SiteBlock[];
   /** 24/11/2026: the look, a second colour, the photo behind the title, the logo, the Google rating typed, several pages. */
-  theme: "simple" | "showcase" | "night" | "postcard" | "home" | "express" | "park" | "valet" | "prestige";
+  theme: "simple" | "showcase" | "night" | "postcard" | "home" | "express" | "park" | "valet" | "prestige" | "compare";
   accent2: string | null;
   heroPhotoUrl: string | null;
   /** The photo of the team, for the « Maison » style. */

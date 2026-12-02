@@ -14,6 +14,7 @@ import {
   checkSignRequest,
   isAgreementKind,
   isProPlan,
+  isStartDay,
   ProPlanId,
   textSha256,
 } from '@/domain/plazo-agreements';
@@ -58,6 +59,8 @@ export interface AgreementsView {
   toSign: AgreementKind[];
   canSign: boolean;
   plan: { id: ProPlanId; yearly: boolean; agreedMonthlyCents?: number | null } | null;
+  /** 02/12/2026: the day the contracts take effect, null = at signature. */
+  startOn: string | null;
 }
 
 /** 01/12/2026: the last invitation to sign, for the platform. */
@@ -89,7 +92,9 @@ export class PlazoAgreementService {
   public audit = Container.get(AuditService);
   public notifications = Container.get(NotificationService);
 
-  private async facts(operatorId: string): Promise<{ facts: AgreementFacts; sellsOnPlazo: boolean; plan: AgreementsView['plan'] }> {
+  private async facts(
+    operatorId: string,
+  ): Promise<{ facts: AgreementFacts; sellsOnPlazo: boolean; plan: AgreementsView['plan']; startOn: string | null }> {
     const o = await prisma.operator.findUnique({
       where: { id: operatorId },
       select: {
@@ -104,6 +109,7 @@ export class PlazoAgreementService {
         proPlanYearly: true,
         proAgreedPlan: true,
         proAgreedMonthlyCents: true,
+        agreementsStartOn: true,
         parkings: { select: { address: true, listing: { select: { status: true } } }, orderBy: { createdAt: 'asc' } },
       },
     });
@@ -117,6 +123,7 @@ export class PlazoAgreementService {
       : null;
     return {
       plan,
+      startOn: o.agreementsStartOn,
       sellsOnPlazo: o.parkings.some(p => p.listing && p.listing.status !== 'draft'),
       facts: {
         productName: PRODUCT_NAME,
@@ -133,13 +140,14 @@ export class PlazoAgreementService {
         commissionBps: o.commissionBps ?? PLATFORM_COMMISSION_BPS ?? DEFAULT_COMMISSION_BPS,
         payoutSchedule: o.payoutSchedule,
         plan,
+        startOn: o.agreementsStartOn,
       },
     };
   }
 
   /** « Mon contrat » (managers) and the platform's tab: both contracts, as they would be signed now. */
   public async view(operatorId: string, staff?: AuthenticatedStaff): Promise<AgreementsView> {
-    const [{ facts, sellsOnPlazo, plan }, rows] = await Promise.all([
+    const [{ facts, sellsOnPlazo, plan, startOn }, rows] = await Promise.all([
       this.facts(operatorId),
       prisma.plazoAgreement.findMany({
         where: { operatorId },
@@ -171,7 +179,7 @@ export class PlazoAgreementService {
       };
     });
     const toSign = agreements.filter(a => !a.signed && (a.kind === 'pro_terms' || sellsOnPlazo)).map(a => a.kind);
-    return { agreements, sellsOnPlazo, toSign, canSign: !!staff && !staff.actingAs && !staff.demo, plan };
+    return { agreements, sellsOnPlazo, toSign, canSign: !!staff && !staff.actingAs && !staff.demo, plan, startOn };
   }
 
   /** One typed name, one box per contract read: each one ticked is signed, with its own PDF and proof. */
@@ -398,6 +406,24 @@ export class PlazoAgreementService {
     await this.audit.record(
       { id: actor.id, operatorId: actor.actingAs?.realOperatorId ?? actor.operatorId },
       { action: 'operator.pro_plan_set', entityType: 'operator', entityId: operatorId, details: { plan, yearly } },
+    );
+    return this.platformView(operatorId);
+  }
+
+  /** 02/12/2026: the day both contracts take effect ({ startOn: « AAAA-MM-JJ » | null }); a signed text keeps its own. */
+  public async setStart(
+    actor: AuthenticatedStaff,
+    operatorId: string,
+    body: { startOn?: unknown },
+  ): Promise<AgreementsView & { invite: AgreementsInviteView }> {
+    const startOn = body.startOn === null || body.startOn === '' ? null : body.startOn;
+    if (startOn !== null && !isStartDay(startOn)) throw new ValidationException({ startOn: 'invalid' });
+    const exists = await prisma.operator.findUnique({ where: { id: operatorId }, select: { id: true } });
+    if (!exists) throw new HttpException(httpStatus.NOT_FOUND, 'Operator not found', 'not_found');
+    await prisma.operator.update({ where: { id: operatorId }, data: { agreementsStartOn: startOn } });
+    await this.audit.record(
+      { id: actor.id, operatorId: actor.actingAs?.realOperatorId ?? actor.operatorId },
+      { action: 'operator.agreements_start_set', entityType: 'operator', entityId: operatorId, details: { startOn } },
     );
     return this.platformView(operatorId);
   }

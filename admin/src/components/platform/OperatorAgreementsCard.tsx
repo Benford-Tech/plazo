@@ -13,6 +13,14 @@ import { cn } from "@/lib/utils";
  * Plateforme › loueur › Contrat (17/11/2026, choice C): the operator's Plazo Pro plan (read by the terms of use) and where
  * its two contracts stand, with their PDF.
  */
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+/** « 1er janvier 2027 », as the contracts write it. */
+function longDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return `${d === 1 ? "1er" : d} ${MONTHS[m - 1]} ${y}`;
+}
+
 export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
   const queryClient = useQueryClient();
   const key = ["platform", "agreements", operatorId];
@@ -28,6 +36,16 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
       toast.success(t.planSaved);
     },
     onError: (err: Error) => toast.error(describeError(err)),
+  });
+  const [startDraft, setStartDraft] = useState<string | null | undefined>(undefined);
+  const start = useMutation({
+    mutationFn: (startOn: string | null) => adminApi.setOperatorAgreementsStart(operatorId, startOn),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, data);
+      setStartDraft(undefined);
+      toast.success(t.startSaved(data.startOn ? longDay(data.startOn) : null));
+    },
+    onError: (err: Error) => toast.error(describeError(err, t.startErrors)),
   });
   const [remind, setRemind] = useState(true);
   const invite = useMutation({
@@ -59,6 +77,11 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
   if (!data) return null;
   const current = data.plan;
   const sent = data.invite?.sentAt ?? null;
+  const savedStart = data.startOn ?? null;
+  // undefined = untouched; "" = « Le … » chosen without a day yet; null = « À la signature ».
+  const draft = startDraft === undefined ? savedStart : startDraft;
+  const datedChoice = draft !== null;
+  const startChanged = startDraft !== undefined && (startDraft || null) !== savedStart;
 
   return (
     <section
@@ -103,6 +126,53 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
         </label>
       </div>
       <p className="text-xs text-muted-foreground">{t.planNote}</p>
+      <fieldset className="flex flex-col gap-2" data-testid="agreements-start">
+        <legend className="mb-1 text-sm font-semibold">{t.startLabel}</legend>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name={`start-${operatorId}`}
+            checked={!datedChoice}
+            onChange={() => setStartDraft(null)}
+            className="h-5 w-5 accent-[#1E5E2E]"
+            data-testid="agreements-start-signature"
+          />
+          {t.startAtSignature}
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name={`start-${operatorId}`}
+              checked={datedChoice}
+              onChange={() => setStartDraft(savedStart ?? "")}
+              className="h-5 w-5 accent-[#1E5E2E]"
+              data-testid="agreements-start-dated"
+            />
+            {t.startOn}
+          </label>
+          <input
+            type="date"
+            min="2026-01-01"
+            max="2030-12-31"
+            value={draft ?? ""}
+            onChange={(e) => setStartDraft(e.target.value)}
+            aria-label={t.startLabel}
+            className="h-11 rounded-[10px] border border-border bg-background px-3 text-sm"
+            data-testid="agreements-start-day"
+          />
+          <button
+            type="button"
+            disabled={!startChanged || start.isPending || draft === ""}
+            onClick={() => start.mutate(draft || null)}
+            className="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-sm font-semibold text-lime-ink disabled:opacity-50"
+            data-testid="agreements-start-save"
+          >
+            {t.startSave}
+          </button>
+        </div>
+        <p className="text-xs text-muted-foreground">{t.startNote}</p>
+      </fieldset>
       <ul className="flex flex-col divide-y divide-border border-t border-border">
         {data.agreements.map((a) => {
           const due = data.toSign.includes(a.kind);
@@ -133,7 +203,9 @@ export function OperatorAgreementsCard({ operatorId }: { operatorId: string }) {
                       a.signed.signerName,
                     )
                   : due
-                    ? t.notSigned
+                    ? savedStart
+                      ? `${t.notSigned} · ${t.startShort(longDay(savedStart))}`
+                      : t.notSigned
                     : t.waitingListing}
               </span>
               {a.signed ? (

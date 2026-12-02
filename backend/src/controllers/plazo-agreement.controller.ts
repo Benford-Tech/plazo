@@ -58,6 +58,11 @@ export class PlazoAgreementController {
     res.json(await this.agreements.setPlan(req.staff, param(req, 'id'), req.body ?? {}));
   });
 
+  /** PUT /internal/platform/operators/:id/agreements/start { startOn } */
+  public setStart = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
+    res.json(await this.agreements.setStart(req.staff, param(req, 'id'), req.body ?? {}));
+  });
+
   /** GET /internal/platform/operators/:id/agreements/preview/:kind */
   public platformPreview = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
     sendPdf(res, await this.agreements.preview(param(req, 'id'), param(req, 'kind')));

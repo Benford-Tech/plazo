@@ -26,3 +26,22 @@ export async function loadSite(slug: string, preview: string | null): Promise<{ 
     throw error;
   }
 }
+
+/**
+ * « Comparatif » (02/12/2026): the full nights of this month and the next, for its warning band. Only that look asks;
+ * nothing when Plazo cannot say (the band then stays hidden). A preview asks too: the manager may switch to that look.
+ */
+export async function loadFullNights(site: ParkingSiteInfo): Promise<{ today: string; full: string[] } | null> {
+  if (site.theme !== "compare" && !site.preview) return null;
+  try {
+    const now = new Date();
+    const month = (offset: number) => {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    };
+    const [first, second] = await Promise.all([api.bookingPageNights(site.slug, month(0)), api.bookingPageNights(site.slug, month(1))]);
+    return { today: first.today, full: [...first.full, ...second.full] };
+  } catch {
+    return null;
+  }
+}

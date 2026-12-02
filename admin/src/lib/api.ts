@@ -1516,6 +1516,11 @@ export const adminApi = {
     apiRequest<Agreements>(`/internal/platform/operators/${operatorId}/agreements/invite`, { method: "POST", body: json({ remind }) }),
   setOperatorProPlan: (operatorId: string, plan: ProPlanId | null, yearly: boolean) =>
     apiRequest<Agreements>(`/internal/platform/operators/${operatorId}/pro-plan`, { method: "PUT", body: json({ plan, yearly }) }),
+  setOperatorAgreementsStart: (operatorId: string, startOn: string | null) =>
+    apiRequest<Agreements>(`/internal/platform/operators/${operatorId}/agreements/start`, {
+      method: "PUT",
+      body: json({ startOn }),
+    }),
   operatorAgreementPreview: (operatorId: string, kind: AgreementKind) =>
     apiFile(`/internal/platform/operators/${operatorId}/agreements/preview/${kind}`),
   operatorAgreementFile: (operatorId: string, id: string, kind: "signed" | "proof") =>

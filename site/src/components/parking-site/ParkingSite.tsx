@@ -5,7 +5,7 @@ import { mapsUrl } from "@/lib/listing";
 import { formatEuros } from "@/lib/money";
 import { priceRows } from "@/lib/parking-more";
 import { siteUrl } from "@/lib/site";
-import { hasPages, isRich, PAGE_BLOCKS, pageOf, sitePath } from "@/lib/parking-site";
+import { fullNightsLabel, hasPages, isRich, PAGE_BLOCKS, pageOf, sitePath } from "@/lib/parking-site";
 import type { ParkingResponse, ParkingSiteInfo, SiteBlock, SiteBlockKind } from "@/lib/types";
 import { BAND_BLOCKS, BLOCKS, knownBlocks, menuEntry } from "./blocks";
 
@@ -99,6 +99,8 @@ interface Props {
   idempotencyKey: string;
   /** The page shown, by its name; null: the home page. */
   page?: string | null;
+  /** « Comparatif »: the full nights of the next weeks, for its warning band; null when Plazo cannot say. */
+  fullNights?: { today: string; full: string[] } | null;
 }
 
 /** The blocks of the page shown: the manager's order on the home page, a fixed choice among his blocks elsewhere. */
@@ -181,7 +183,7 @@ function Legal({ site, data }: { site: ParkingSiteInfo; data: ParkingResponse })
  * several pages, each destination, the questions, the contact and the legal notice have their own address. Nothing of
  * Plazo's own header and footer; « Réservation par Plazo » only at the foot.
  */
-export function ParkingSite({ site, data, idempotencyKey, page = null }: Props) {
+export function ParkingSite({ site, data, idempotencyKey, page = null, fullNights = null }: Props) {
   const t = fr.parkingSite;
   const { parking, airport } = data;
   const opened = page ? pageOf(site, page) : null;
@@ -192,6 +194,8 @@ export function ParkingSite({ site, data, idempotencyKey, page = null }: Props) 
   const park = look === "park";
   const valet = look === "valet";
   const prestige = look === "prestige";
+  const compare = look === "compare";
+  const fullLabel = compare && fullNights ? fullNightsLabel(fullNights.full, fullNights.today) : null;
   const rich = isRich(site);
   const accent2 = site.accent2 ?? site.accent;
   const colours = {
@@ -224,7 +228,7 @@ export function ParkingSite({ site, data, idempotencyKey, page = null }: Props) 
   const photo = site.heroPhotoUrl ?? null;
   const veiled = (veil: string) => ({ backgroundImage: `linear-gradient(${veil}), url("${photo}")` });
   const firstPrice = priceRows(parking.pricing)[0] ?? null;
-  const chips = look === "express" ? trustTiles(parking, airport.code).map(tile => tile.title) : [];
+  const chips = look === "express" || compare ? trustTiles(parking, airport.code).map(tile => tile.title) : [];
   const rating = site.rating && !pageKind ? site.rating : null;
   const ratingText = rating ? rating.value.toFixed(1).replace(".", fr.money.decimal) : "";
   const rest = booking ? blocks.filter(b => b !== booking) : blocks;
@@ -249,10 +253,19 @@ export function ParkingSite({ site, data, idempotencyKey, page = null }: Props) 
           {t.preview}
         </p>
       )}
-      {(showcase || park || valet || prestige) && (parking.phone || parking.openingHours) && (
+      {fullLabel && (
+        // « Comparatif » (02/12/2026): the full nights of the next two weeks, read in Plazo, never typed.
+        <p data-testid="site-full-nights" role="status" className="bg-warn-bg text-[13.5px] font-semibold text-warn">
+          <span className={`${container} block py-2`}>
+            ⚠ {t.compare.full(fullLabel)}
+            {parking.phone && <span className="font-normal tabular-nums"> {parking.phone}</span>}
+          </span>
+        </p>
+      )}
+      {(showcase || park || valet || prestige || compare) && (parking.phone || parking.openingHours) && (
         <p
           data-testid="site-topbar"
-          className={park ? "bg-[var(--ps-dark)] text-[13px] text-white" : valet || prestige ? `${prestige ? "bg-paper" : "bg-tint"} text-[13px] text-ink` : "bg-[var(--ps-accent)] text-[13px] text-[var(--ps-ink)]"}
+          className={park ? "bg-[var(--ps-dark)] text-[13px] text-white" : valet || prestige || compare ? `${prestige ? "bg-paper" : "bg-tint"} text-[13px] text-ink` : "bg-[var(--ps-accent)] text-[13px] text-[var(--ps-ink)]"}
         >
           <span className={`${container} flex flex-wrap gap-x-4 gap-y-0.5 py-1.5`}>
             {parking.phone && <span className="font-semibold tabular-nums">{parking.phone}</span>}
@@ -461,6 +474,42 @@ export function ParkingSite({ site, data, idempotencyKey, page = null }: Props) 
                   <span className="text-soft">{t.reviews(rating.count)}</span>
                 </span>
               </p>
+            )}
+          </div>
+        </div>
+      )}
+      {compare && (
+        // « Comparatif » (02/12/2026, after parkingorly.fr): a plain title, the booking and the prices as two buttons, four chips.
+        <div data-testid="site-hero" className="border-b border-line bg-gradient-to-b from-tint to-ground">
+          <div className={`${container} flex flex-col items-start gap-3 pt-8 pb-8 md:pt-12 md:pb-10`}>
+            <h1 className="max-w-[22ch] text-[30px] leading-[1.1] font-extrabold tracking-tight md:text-[44px]">{heading}</h1>
+            <p className="max-w-[60ch] text-[15.5px] text-soft md:text-[17px]">{lead}</p>
+            {!pageKind && (
+              <p className="flex flex-wrap gap-2 pt-1">
+                <a href={reserve} className="rounded-[10px] bg-[var(--ps-accent)] px-5 py-2.5 text-[15px] font-bold text-[var(--ps-ink)] no-underline">
+                  {t.book}
+                </a>
+                <a
+                  href={sitePath(site, site.pages?.includes("tarifs") ? "tarifs" : null, site.pages?.includes("tarifs") ? "" : "#tarifs")}
+                  className="rounded-[10px] border-2 border-[var(--ps-accent)] bg-paper px-5 py-2 text-[15px] font-bold text-ink no-underline"
+                >
+                  {t.compare.seePrices}
+                </a>
+              </p>
+            )}
+            {(chips.length > 0 || rating) && (
+              <ul data-testid="site-chips" className="flex flex-wrap gap-2 pt-1 text-[13.5px] font-semibold">
+                {chips.slice(0, 4).map(chip => (
+                  <li key={chip} className="rounded-full border border-line bg-paper px-3 py-1">
+                    <span aria-hidden="true" className="text-[var(--ps-accent)]">✓</span> {chip}
+                  </li>
+                ))}
+                {rating && (
+                  <li data-testid="site-rating" className="rounded-full border border-line bg-paper px-3 py-1">
+                    {ratingText} <span aria-hidden="true">★</span> · {t.reviews(rating.count)}
+                  </li>
+                )}
+              </ul>
             )}
           </div>
         </div>

@@ -1299,6 +1299,23 @@ export const en: Dict = {
     write: "Write",
     book: "Book",
     meeting: "Meeting point",
+    // 02/12/2026: the « Comparatif » look (after parkingorly.fr).
+    compare: {
+      full: (nights: string) => `Full: ${nights}. These nights can no longer be booked online.`,
+      seePrices: "See the prices",
+      tableTitle: "Shuttle or valet?",
+      shuttle: "Shuttle",
+      valet: "Valet",
+      rideRow: "To the terminal",
+      rideShuttle: (minutes: number | null) => (minutes ? `${minutes} min by shuttle` : "By shuttle"),
+      rideValet: "Your car waits for you at the terminal",
+      keysRow: "Your keys",
+      keysKept: "You keep them",
+      keysHanded: "Handed to the valet",
+      dropRow: "On the way out",
+      dropShuttle: "You park at the car park",
+      dropValet: "You leave the car at the terminal",
+    },
     parkSteps: [["Book and pay", "Online, in two minutes: your space is held."], ["Departure", "Park, and the shuttle takes you to the terminal."], ["Return", "Let us know when you land and the shuttle comes for you."]] as [string, string][],
     valetSteps: [["You arrive", "The valet waits for you at the meeting point."], ["They take your keys", "A condition report is made together."], ["You travel", "Your car stays at the car park while you are away."], ["You land", "Your car is waiting for you on your return."]] as [string, string][],
     form: {

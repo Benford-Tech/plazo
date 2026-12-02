@@ -39,6 +39,10 @@ import { RefuseInViewAs, StaffAuthMiddleware } from '@/middlewares/staff-auth.mi
  *   post:
  *     summary: Emails the managers the Plazo contracts to sign ({ remind? }, one reminder 7 days later)
  *     tags: [PlazoAgreement]
+ * /internal/platform/operators/{id}/agreements/start:
+ *   put:
+ *     summary: "The day both Plazo contracts take effect ({ startOn: AAAA-MM-JJ or null for the signature })"
+ *     tags: [PlazoAgreement]
  * /internal/platform/operators/{id}/pro-plan:
  *   put:
  *     summary: Sets the operator's Plazo Pro plan ({ plan essentiel | operations | complet | null, yearly })
@@ -62,6 +66,7 @@ export class PlazoAgreementRoute implements Routes {
     const platform = '/internal/platform/operators/:id';
     this.router.get(`${platform}/agreements`, PlatformAdminMiddleware(), this.agreements.platformView);
     this.router.post(`${platform}/agreements/invite`, PlatformAdminMiddleware(), this.agreements.invite);
+    this.router.put(`${platform}/agreements/start`, PlatformAdminMiddleware(), this.agreements.setStart);
     this.router.put(`${platform}/pro-plan`, PlatformAdminMiddleware(), this.agreements.setPlan);
     this.router.get(`${platform}/agreements/preview/:kind`, PlatformAdminMiddleware(), this.agreements.platformPreview);
     this.router.get(`${platform}/agreements/:agreementId/file`, PlatformAdminMiddleware(), this.agreements.platformFile);
