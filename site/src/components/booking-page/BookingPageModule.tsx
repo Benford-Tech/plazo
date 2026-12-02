@@ -159,7 +159,7 @@ export function BookingPageModule({
     <div style={accent} className={embedded ? "flex w-full flex-col gap-4 text-ink" : "mx-auto flex w-full max-w-[520px] flex-col gap-4 p-4 text-ink"}>
       {!embedded && <h1 className="text-[20px] font-semibold">{page.title}</h1>}
 
-      <div className="overflow-hidden rounded-[16px] border border-line bg-paper">
+      <div className="@container overflow-hidden rounded-[16px] border border-line bg-paper">
         <ol className="grid grid-cols-3 border-b border-line text-center text-[13px]" data-testid="bp-steps">
           {t.steps.map((label, i) => (
             <li
@@ -185,12 +185,15 @@ export function BookingPageModule({
             <p className="text-[13px] text-soft">{t.payNote}</p>
           </div>
         ) : step === 1 ? (
-          <div className="flex flex-col gap-4 p-5">
+          // 02/12/2026 (« ça prend trop de place »): on a wide card the calendar stays on the left and the hours stack on
+          // its right; the cells are lower.
+          <div className="grid gap-4 p-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)] @2xl:gap-6" data-testid="bp-dates">
+            <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 aria-label={t.prevMonth}
-                className="h-10 w-10 rounded-[10px] border border-line text-[18px] disabled:opacity-30"
+                className="h-9 w-9 rounded-[10px] border border-line text-[18px] disabled:opacity-30"
                 disabled={month <= firstMonth}
                 onClick={() => setMonth(addMonths(month, -1))}
               >
@@ -202,7 +205,7 @@ export function BookingPageModule({
               <button
                 type="button"
                 aria-label={t.nextMonth}
-                className="h-10 w-10 rounded-[10px] border border-line text-[18px] disabled:opacity-30"
+                className="h-9 w-9 rounded-[10px] border border-line text-[18px] disabled:opacity-30"
                 disabled={month >= lastMonth}
                 onClick={() => setMonth(addMonths(month, 1))}
                 data-testid="bp-next-month"
@@ -230,7 +233,7 @@ export function BookingPageModule({
                       const isFull = fullSet.has(day) && day >= today;
                       const can = selectable(range, day, today, fullSet);
                       return (
-                        <td key={d} className={`p-0 py-0.5 ${inside ? "bg-[color-mix(in_srgb,var(--bp-accent)_12%,white)]" : ""}`}>
+                        <td key={d} className={`p-0 ${inside ? "bg-[color-mix(in_srgb,var(--bp-accent)_12%,white)]" : ""}`}>
                           <button
                             type="button"
                             disabled={!can}
@@ -239,7 +242,7 @@ export function BookingPageModule({
                             onClick={() => {
                               setRange(r => pick(r, day));
                             }}
-                            className={`h-10 w-full rounded-[10px] ${
+                            className={`h-9 w-full rounded-[10px] ${
                               ends ? "bg-[var(--bp-accent)] font-bold text-[var(--bp-ink)]" : "text-ink"
                             } disabled:cursor-not-allowed ${isFull ? "text-danger line-through" : "disabled:opacity-40"}`}
                             data-testid={`bp-day-${day}`}
@@ -256,7 +259,9 @@ export function BookingPageModule({
             <p className="text-[12px] text-soft" aria-live="polite">
               {range.from && !range.to ? t.pickReturn : t.pickArrival} {fullSet.size ? t.fullDays : ""}
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            </div>
+            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 @2xl:grid-cols-1">
               {timeChoice(t.dropTime, dropTime, setDropTime, DROP_OFF_TIMES, "bp-drop")}
               {timeChoice(t.returnTime, returnTime, setReturnTime, RETURN_TIMES, "bp-return")}
             </div>
@@ -276,6 +281,7 @@ export function BookingPageModule({
                 {errorMessage(quoteError)}
               </p>
             ) : null}
+            </div>
           </div>
         ) : (
           <form action={action} className="flex flex-col gap-3 p-5" noValidate>
@@ -361,15 +367,17 @@ export function BookingPageModule({
         )}
 
         {step === 1 && !state.payUrl ? (
-          <div className="flex items-center justify-between gap-3 bg-[#1A1D23] px-5 py-3.5 text-white" data-testid="bp-bar">
+          <div className="flex items-center justify-between gap-3 bg-[#1A1D23] px-4 py-3 text-white" data-testid="bp-bar">
             <div className="min-w-0">
               <div className="truncate text-[13px] opacity-75">
                 {stay || t.pickArrival}
                 {offer && bookable ? ` · ${fr.pay.days(offer.days)}` : ""}
               </div>
-              <div className="font-mono text-[22px] font-bold" data-testid="bp-total">
-                {quoting ? t.checking : bookable ? total : "—"}
-              </div>
+              {quoting || bookable ? (
+                <div className="font-mono text-[22px] font-bold" data-testid="bp-total">
+                  {quoting ? t.checking : total}
+                </div>
+              ) : null}
             </div>
             <button type="button" className={button} disabled={!bookable || quoting} onClick={() => setStep(2)} data-testid="bp-continue">
               {t.continue}

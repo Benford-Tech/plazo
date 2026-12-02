@@ -571,7 +571,7 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      dans toute la fenêtre, comme avant). Nuits complètes : `GET /public/booking-pages/:slug/nights?month=AAAA-MM` → `{ month, today,
      full }` (`BookingPageService.fullNights`, du mois en cours à 13 mois, 400 `month` invalid, 404 comme la page ; seulement complet ou
      non, ce que la recherche dit déjà), action `nightsOnBookingPage` (rien de barré si Plazo ne répond pas). Textes dans les neuf
-     langues. Tests `payments.test.ts` (« calendrier de la page »), `booking-calendar.test.ts`, `BookingPageModule.test.tsx`.
+     langues. Tests `payments.test.ts` (« calendrier de la page »), `booking-calendar.test.ts`, `BookingPageModule.test.tsx`. **Plus compact (02/12/2026, « ça prend trop de place »)** : sur une carte large (`@container`, dès `@2xl`), le calendrier à gauche et les heures l'une sous l'autre à droite (`bp-dates`), cases de 36 px, marges réduites ; la barre du bas n'affiche le prix qu'une fois les dates choisies (plus de « — »).
    - **Site dédié du parking, en blocs, étape 1 (22/11/2026, « pouvoir créer une site dédié au parking », « le plus modulaire
      possible », « le site est en supplément », maquettes https://claude.ai/artifact/96WZPaPofiyzbePTDDzpxD)** : chaque parking a son
      site `plazo.fr/s/<slug>` (l'adresse et la couleur sont celles de sa page de réservation, `Operator.bookingPageSlug/Accent`),
