@@ -693,7 +693,9 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      écoute les seules origines de l'espace pro, `withDraft` n'applique que l'aspect et les blocs, couleur et photos vérifiées,
      annonce `plazo-site-ready`) ; `next.config.ts` : `/s/…?apercu=` sans `X-Frame-Options`, `frame-ancestors 'self'
      https://pro.plazo.fr https://www.plazo.fr`, `noindex` ; sans la clé, jamais dans un cadre. Les pages d'un site à plusieurs pages
-     allumé mais pas enregistré ne s'ouvrent pas encore dans l'aperçu. Tests `SitePreview.test.tsx`, `LivePreview.test.ts`.
+     allumé mais pas enregistré ne s'ouvrent pas encore dans l'aperçu. Tests `SitePreview.test.tsx`, `LivePreview.test.ts`. **Site déjà en ligne (03/12/2026, « l'aperçu ne se met pas à jour directement »)** : la clé d'aperçu n'était lue que pour un
+     site hors ligne ; en ligne, le cadre montrait le site enregistré, qui n'écoute pas le formulaire. `publicSite` reconnaît la clé dans les
+     deux cas (`preview`, `online` de la vue ; bandeau « pas encore en ligne » seulement hors ligne). Test `operator-site.test.ts`.
    - **Le super admin construit le site du client (25/11/2026, « en tant que super admin je veux pouvoir construire le site du client »)** :
      « Construire le site » de la carte « Site dédié (option) » (Plateforme › loueur, `OperatorSiteCard`, `operator-site-build`) ouvre l'espace du
      loueur (`startViewAs`) directement sur « Mon site » ; en consultation, l'encart de l'option propose « Activer l'option » (`site-addon-activate`,

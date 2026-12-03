@@ -248,7 +248,7 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
 
   return (
     <div style={colours} className="flex min-h-screen flex-col bg-ground text-ink" data-testid="parking-site" data-theme-look={site.theme ?? "simple"}>
-      {site.preview && (
+      {site.preview && !site.online && (
         <p role="status" className="bg-ink px-4 py-2 text-center text-[13.5px] font-semibold text-paper">
           {t.preview}
         </p>

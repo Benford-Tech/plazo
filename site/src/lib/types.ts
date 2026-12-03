@@ -265,6 +265,8 @@ export interface ParkingSiteInfo extends BookingPageInfo {
   bookable: boolean;
   /** Opened with the manager's key while the site is offline. */
   preview: boolean;
+  /** Published: a preview of a site online says nothing about it being offline. */
+  online?: boolean;
   /** The parking's own host once it serves the site (missing from an older API). */
   domain?: string | null;
   /** 24/11/2026, the showcase look and the pages (all missing from an older API). */
