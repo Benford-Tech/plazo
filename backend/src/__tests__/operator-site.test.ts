@@ -154,6 +154,12 @@ describe('Mon site', () => {
     const site = await api().get('/api/public/sites/cedres');
     expect(site.body).toMatchObject({ slug: 'cedres', preview: false, bookable: true });
     expect(site.headers['cache-control']).toBe('public, max-age=60');
+    // 03/12/2026: online, the manager's key still opens the preview, which « Mon site » draws its changes into.
+    const liveKey = new URL(online.body.data.previewUrl).searchParams.get('apercu')!;
+    const livePreview = await api().get(`/api/public/sites/cedres?apercu=${liveKey}`);
+    expect(livePreview.body).toMatchObject({ preview: true, online: true });
+    expect(livePreview.headers['cache-control']).toBe('no-store');
+    expect((await api().get('/api/public/sites/cedres?apercu=0123456789abcdef0123')).body).toMatchObject({ preview: false, online: true });
     // The booking page is open with it: the « Réserver » block books.
     expect((await api().get('/api/public/booking-pages/cedres')).status).toBe(200);
 

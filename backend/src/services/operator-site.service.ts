@@ -525,7 +525,9 @@ export class OperatorSiteService {
     });
     if (!operator || operator.status !== 'active' || operator.archivedAt) throw notFound();
     const online = !!operator.site?.publishedAt;
-    const preview = !online && !!previewKey && previewKey === sitePreviewKey(operator.id, this.settings.secret);
+    // 03/12/2026 (« l'aperçu ne se met pas à jour directement »): the key opens the preview of a site online too, so that
+    // « Mon site » can draw its changes before « Enregistrer » (the page without the key stays the site as saved).
+    const preview = !!previewKey && previewKey === sitePreviewKey(operator.id, this.settings.secret);
     if (!online && !preview) throw notFound();
     const listing = await prisma.listing.findFirst({
       where: { status: 'published', parking: { operatorId: operator.id } },
@@ -568,6 +570,7 @@ export class OperatorSiteService {
       // The booking block takes bookings only once the booking page is open (always, for a site online).
       bookable: !!operator.bookingPageEnabledAt,
       preview,
+      online,
       // The parking's own host, once it serves the site: the site's one address (plazo.fr/s/<slug> sends there).
       domain: online && operator.site?.domainActiveAt ? operator.site.domain : null,
     };
