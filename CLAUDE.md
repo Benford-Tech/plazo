@@ -2911,6 +2911,12 @@ Le nom du produit doit rester dans UN seul fichier de configuration (il peut enc
   (position 60 à 88), pas l'accueil ni le guide longue durée ; les guides gare TGV (24) et villes (38 à 46) sont les mieux placés ;
   « parking satolas » (ancien nom de l'aéroport, 118 affichages) n'avait pas de page : question « Satolas et Saint-Exupéry » ajoutée à
   la FAQ de la page Lyon.
+  **Une seule langue pour les fiches et les sites des parkings (03/12/2026, « Seo » → « Go »)** : relevé de novembre (15 clics, 12 873
+  affichages, position 64) : la fiche du partenaire comptait 9 adresses (une par langue) et son site `/s/…` une dizaine de plus,
+  presque identiques puisque le parking écrit en français ; Google servait `/en/` à des recherches françaises. La fiche d'un parking
+  et les pages du site d'un parking ne sont indexées qu'en français (`noindex, follow` dans les autres langues, sauf sur le nom de
+  domaine du parking ; plus de balises de langue sur la fiche ; plan du site en français pour elles) ; le fil d'Ariane de la fiche et
+  des guides mène à la page Lyon sous « Parking aéroport Lyon Saint-Exupéry » (`heroKeyword`).
 - `email-worker/` : relais des mails entrants (Cloudflare Email Worker, `postal-mime`) : Email Routing lui passe chaque mail de
   `plazo.fr` (règle « catch-all » du domaine principal), il le poste sur l'API ; déployé par GitHub Actions (`email-worker-ci.yml`,
   job `deploy`, environnement GitHub Production : secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `INBOUND_EMAIL_SECRET`, variable `FALLBACK_ADDRESS` ; rien dans le tableau de bord Cloudflare, qu'un déploiement écrase ; Worker `plazo`) ; mise en place dans son README. **Le lien Git de Cloudflare (Workers Builds) n'est plus branché (vérifié le 23/10/2026)** : quand il l'était, chaque fusion sur `main` déployait un Worker sans gestionnaire de mails (« Destination worker not found », mails refusés du 14/10 19:02 au 15/10 08:02 UTC) ; ne pas le rebrancher (Workers & Pages › `plazo` › Settings › Build). `email-worker-ci.yml` ne redéploie plus que sur un push qui touche le relais (plus d'attente de 3 min) et vérifie toujours toutes les heures que le Worker en ligne a ses gestionnaires `email` et `scheduled` (`.github/scripts/worker_health.py`), sinon il le redéploie. **`FALLBACK_ADDRESS` = l'adresse Gmail de Joanny depuis le 23/10/2026** (variable de l'environnement GitHub Production, destination vérifiée dans Email Routing) : `contact@plazo.fr` et les adresses qui ne sont à aucun parking y sont transférées.

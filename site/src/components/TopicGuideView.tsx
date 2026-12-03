@@ -63,7 +63,7 @@ export function TopicGuideView({
         ]}
       />
       <div className="flex flex-col gap-4 md:gap-5">
-        <Breadcrumb items={[{ label: airport.name, href: airportPath(airport.slug) }, { label: guide.short }]} />
+        <Breadcrumb items={[{ label: fr.home.heroKeyword(airport.name), href: airportPath(airport.slug) }, { label: guide.short }]} />
         <h1 className="font-title max-w-[19em] lining-nums text-[30px] leading-[1.12] text-ink md:text-[46px] md:leading-[1.08]">{guide.title}</h1>
         <p className="text-[13.5px] font-semibold text-soft">{fr.guide.updated(longDate(guide.updated))}</p>
         <p className={`${MEASURE} border-t border-line pt-5 text-[17px] leading-[1.65] md:text-[18.5px]`}>{guide.intro}</p>
