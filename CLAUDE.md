@@ -684,6 +684,18 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      seulement quand le parking a les deux (`ShuttleOrValet`) ; étapes numérotées (celles du voiturier pour un parking voiturier seul) ; vos
      textes à côté des photos de la fiche, comme Prestige. Textes `parkingSite.compare` dans les neuf langues. Tests `ParkingSite.test.tsx`,
      `operator-site.test.ts`. Pas encore : les terminaux et compagnies de parkingorly.fr.
+     **v2, section par section (03/12/2026, « ça n'a rien à voir avec parkingorly.fr », maquette
+     https://claude.ai/artifact/RGMcs6cv3z2uNdHRzbqTYZ, « ok »)** : polices de parkingorly (Montserrat pour les titres, Nunito pour
+     le texte, `app/[lang]/s/[slug]/layout.tsx`, sans préchargement), fond blanc et bandes bleu-gris pâle en alternance (`TOKENS.compare`),
+     titres bleu nuit centrés (`--ps-navy` = la deuxième couleur si elle est foncée, sinon `#0B2A4A` ; CSS `[data-theme-look="compare"]`) ;
+     en-tête blanc avec le téléphone en pastille verte et les horaires (`site-phone`, plus de barre de contact) ; photo du bandeau sous un
+     voile bleu nuit, titre centré, « Réserver mon parking » et « Comparer les offres », arguments cochés ; les trois forfaits de la grille
+     en cartes à cheval sur le bandeau (`OfferCards`, `site-offers` : têtes violette, bleue, verte, « Court · Moyen · Long séjour », prix par
+     jour, trois arguments, « Voir les détails » et « Réserver »), seulement avec le bloc Tarifs ; « Réservez en 2 minutes » ; Tarifs =
+     « Quel forfait choisir ? » (`ChooseTable`, `site-choose` : en-tête bleu nuit, prix, par jour, navette, trajet, clés, « Choisir ») ;
+     étapes en cartes aux ronds orange 01 · 02 · 03 et un bouton ; textes et photos dans une même carte ; dessertes en cartes à tête pâle
+     et pastille bleu nuit ; questions en cartes avec « + » ; bande d'appel en dégradé bleu nuit ; pied de page bleu nuit. Un texte
+     `sr-only` dans un tableau qui défile faisait déborder la page sur téléphone : le conteneur du tableau est `relative`.
    - **Aperçu en direct dans « Mon site », choix A côte à côte (24/11/2026, « Il faut un aperçu du site en cours d'édition »)** :
      dès `xl`, le site à droite du formulaire (`components/site/SitePreview.tsx`) : la page du site avec la clé d'aperçu
      (`previewUrl`) dans un cadre, dessinée à 1 280 px (Ordinateur) ou 390 px (Téléphone) puis réduite, bouton Recharger ; chaque

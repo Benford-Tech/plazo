@@ -2329,7 +2329,7 @@ export const fr = {
         park: "Barre de contact, titre sur la photo, étapes numérotées et atouts cochés. Pour un parking avec navette.",
         valet: "Titre et photo côte à côte, le rendez-vous posé dessus, le parcours en quatre temps. Pour un voiturier.",
         prestige: "Noir et blanc : photo du bandeau en gris, étapes sur des cartes grises, prix sur des tuiles sombres, vos textes à côté des photos de votre fiche. Vos couleurs n'y servent pas.",
-        compare: "Bandeau des nuits complètes, titre et deux boutons, vos prix en cartes à réserver, navette ou voiturier en tableau, étapes 01 · 02 · 03, vos textes à côté des photos de votre fiche.",
+        compare: "D’après parkingorly.fr : bandeau des nuits complètes, téléphone en pastille verte, titre sur la photo en bleu nuit, vos trois forfaits en cartes à cheval, « Quel forfait choisir ? » en tableau, étapes 01 · 02 · 03, vos textes à côté des photos de votre fiche, questions et pied de page bleu nuit.",
       } as Record<string, string>,
       accent2: "Deuxième couleur",
       accent2Hint: "Pour les bandes et le cadre de la réservation.",
