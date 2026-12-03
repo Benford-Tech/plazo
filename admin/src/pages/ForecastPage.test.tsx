@@ -85,7 +85,7 @@ describe("Planning prévisionnel (direction A)", () => {
     await screen.findByTestId("forecast-day-2026-10-30");
     await userEvent.click(screen.getByRole("button", { name: "3 mois" }));
     expect(api.getPlanningForecast).toHaveBeenLastCalledWith("2026-10-01", 92);
-    await userEvent.click(await screen.findByTestId("forecast-day-2026-12-03"));
-    expect(screen.getByTestId("where")).toHaveTextContent("/planning?date=2026-12-03");
+    await userEvent.click(await screen.findByTestId("forecast-day-2026-11-17"));
+    expect(screen.getByTestId("where")).toHaveTextContent("/planning?date=2026-11-17");
   });
 });
