@@ -10,7 +10,7 @@ import { Photo } from "@/components/Photo";
 import { api, ApiError } from "@/lib/api";
 import { stayFromParams, stayQuery, todayLocal, validateStay } from "@/lib/dates";
 import { fr, serviceLabel, texts } from "@/lib/fr";
-import { openGraph, parkingMetaDescription, alternatesFor } from "@/lib/seo";
+import { openGraph, parkingMetaDescription } from "@/lib/seo";
 import { factsLine, perDayLabel, trustTiles } from "@/lib/highlights";
 import { directionsUrl, mapsUrl } from "@/lib/listing";
 import { formatEuros } from "@/lib/money";
@@ -19,7 +19,7 @@ import { breadcrumbLd, faqLd, parkingLd } from "@/lib/structured-data";
 import { parkingFaq, priceRows } from "@/lib/parking-more";
 import type { ParkingResponse } from "@/lib/types";
 import { enterLocaleFrom } from "@/lib/i18n/server";
-import { lp } from "@/lib/i18n/runtime";
+import { currentLocale, lp } from "@/lib/i18n/runtime";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +45,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: alternatesFor(canonical),
+    // SEO (03/12/2026): a parking's presentation is written in French only, so its pages in the other languages were
+    // near copies that Google mixed up with the French one (/en/ shown for French searches). French alone is indexed;
+    // the other languages stay open to visitors, without alternates pointing at them.
+    alternates: { canonical: lp(canonical) },
     // A demo parking is fictional: shown on the site, never offered to search engines.
-    ...(data.parking.isDemo ? { robots: { index: false, follow: true } } : {}),
+    ...(data.parking.isDemo || currentLocale() !== "fr" ? { robots: { index: false, follow: true } } : {}),
     openGraph: openGraph({ title, description, url: lp(canonical), ...(data.parking.photos[0] ? { images: [data.parking.photos[0]] } : {}) }),
   };
 }
@@ -108,7 +111,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
           parking.isDemo
             ? null
             : breadcrumbLd(siteUrl(), [
-                { name: airport.name, path: airportPath(airport.slug) },
+                { name: fr.home.heroKeyword(airport.name), path: airportPath(airport.slug) },
                 { name: parking.title, path: `/${airport.slug}/${parking.slug}` },
               ]),
           parking.isDemo ? null : faqLd(faq),
@@ -116,7 +119,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
       />
       <Breadcrumb
         items={[
-          { label: airport.name, href: airportPath(airport.slug) },
+          { label: fr.home.heroKeyword(airport.name), href: airportPath(airport.slug) },
           ...(offer ? [{ label: fr.nav.results, href: `/${airport.slug}/recherche${stayQuery(stay)}` }] : []),
           { label: parking.title },
         ]}

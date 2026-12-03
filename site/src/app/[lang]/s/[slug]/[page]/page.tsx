@@ -6,7 +6,7 @@ import { LivePreview } from "@/components/parking-site/LivePreview";
 import { ParkingSite } from "@/components/parking-site/ParkingSite";
 import { fr } from "@/lib/fr";
 import { enterLocaleFrom } from "@/lib/i18n/server";
-import { lp } from "@/lib/i18n/runtime";
+import { currentLocale, lp } from "@/lib/i18n/runtime";
 import { parkingFaq } from "@/lib/parking-more";
 import { pageOf } from "@/lib/parking-site";
 import { loadFullNights, loadSite, previewOf, requestHost, type SiteSearch } from "@/lib/parking-site-load";
@@ -53,6 +53,9 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     alternates: { canonical: path },
     // A preview, a demo parking and the legal notice are not offered to search engines.
     ...(site.preview || data.parking.isDemo || opened.kind === "mentions-legales" ? { robots: { index: false, follow: false } } : {}),
+    // 03/12/2026 (SEO): the parking writes its site in French; its pages in the other languages competed with the French
+    // ones in Google. They stay open to visitors, out of the index (not on the parking's own domain, served in the asked language).
+    ...(currentLocale() !== "fr" && !site.domain && !site.preview && !data.parking.isDemo ? { robots: { index: false, follow: true } } : {}),
     openGraph: openGraph({ title, description, url: path, ...(data.parking.photos[0] ? { images: [data.parking.photos[0]] } : {}) }),
     // 25/11/2026 (« le favicon prend le logo du client »): the parking's logo in the browser tab.
     ...(site.iconUrl ? { icons: { icon: site.iconUrl, apple: site.iconUrl } } : {}),

@@ -34,7 +34,7 @@ describe("TopicGuideView (09/10/2026)", () => {
     const { container } = render(<TopicGuideView airport={airport} guide={guide} path={path} stay={stay} preview={null} listings={[]} />);
     expect(screen.getByRole("heading", { level: 1, name: guide.title })).toBeInTheDocument();
     const crumbs = screen.getByRole("navigation", { name: "Fil d’Ariane" });
-    expect(within(crumbs).getByRole("link", { name: "Lyon Saint-Exupéry" })).toHaveAttribute("href", "/");
+    expect(within(crumbs).getByRole("link", { name: "Parking aéroport Lyon Saint-Exupéry" })).toHaveAttribute("href", "/");
     expect(screen.getByText("Mis à jour le 12 octobre 2026")).toBeInTheDocument();
     const toc = screen.getByRole("navigation", { name: "Sur cette page" });
     expect(within(toc).getAllByRole("link")).toHaveLength(guide.sections.length);
