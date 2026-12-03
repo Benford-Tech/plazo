@@ -285,15 +285,28 @@ describe("le site du parking", () => {
     expect(band).toHaveTextContent("04 72 00 00 00");
     expect(band).not.toHaveTextContent("janv.");
     const hero = within(screen.getByTestId("site-hero"));
-    expect(hero.getByRole("link", { name: "Voir les tarifs" })).toHaveAttribute("href", "/s/cedres#tarifs");
+    // v2 (03/12/2026): the layout of parkingorly.fr.
+    expect(hero.getByRole("link", { name: "Comparer les offres" })).toHaveAttribute("href", "/s/cedres#tarifs");
+    expect(hero.getByRole("link", { name: "Réserver mon parking" })).toHaveAttribute("href", "/s/cedres#reserver");
     expect(within(screen.getByTestId("site-chips")).getAllByRole("listitem").length).toBeGreaterThan(0);
-    const cards = within(screen.getByTestId("site-price-cards"));
-    expect(cards.getAllByRole("link", { name: /Réserver/ })).toHaveLength(3);
+    expect(screen.getByTestId("site-phone")).toHaveAttribute("href", "tel:0472000000");
+    expect(screen.queryByTestId("site-topbar")).toBeNull();
+    const offers = within(screen.getByTestId("site-offers"));
+    expect(offers.getAllByRole("link", { name: /Réserver/ })).toHaveLength(3);
+    expect(offers.getAllByRole("link", { name: "Voir les détails" })).toHaveLength(3);
+    expect(offers.getByText("Moyen séjour")).toBeInTheDocument();
+    const choose = within(screen.getByTestId("site-choose"));
+    expect(choose.getAllByRole("columnheader").map(c => c.textContent)).toEqual(["3 jours", "7 jours", "14 jours"]);
+    expect(choose.getAllByRole("link", { name: /Choisir/ })).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: "Quel forfait choisir ?" })).toBeInTheDocument();
     const table = within(screen.getByTestId("site-compare"));
     expect(table.getByText("8 min en navette")).toBeInTheDocument();
     expect(table.getByText("Confiées au voiturier")).toBeInTheDocument();
-    expect(within(screen.getByTestId("site-steps")).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getByTestId("site-text-photo").querySelector("img")).toHaveAttribute("src", "https://example.test/a.jpg");
+    const steps = within(screen.getByTestId("site-steps"));
+    expect(steps.getAllByRole("listitem")).toHaveLength(3);
+    expect(steps.getByText("01")).toBeInTheDocument();
+    expect((screen.getByTestId("site-text-photo").firstElementChild as HTMLElement).style.backgroundImage).toContain("https://example.test/a.jpg");
+    expect(screen.getByTestId("parking-site").style.getPropertyValue("--ps-navy")).toBe("#0B2A4A");
   });
 
   it("modèle « Comparatif » : pas de bandeau sans nuit complète, ni de tableau sans voiturier", () => {

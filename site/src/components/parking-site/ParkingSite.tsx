@@ -7,7 +7,10 @@ import { priceRows } from "@/lib/parking-more";
 import { siteUrl } from "@/lib/site";
 import { fullNightsLabel, hasPages, isRich, PAGE_BLOCKS, pageOf, sitePath } from "@/lib/parking-site";
 import type { ParkingResponse, ParkingSiteInfo, SiteBlock, SiteBlockKind } from "@/lib/types";
-import { BAND_BLOCKS, BLOCKS, knownBlocks, menuEntry } from "./blocks";
+import { BAND_BLOCKS, BLOCKS, knownBlocks, menuEntry, priceCards } from "./blocks";
+
+/** « Comparatif »: the deep blue of parkingorly.fr, when the parking has no dark second colour. */
+const COMPARE_NAVY = "#0B2A4A";
 
 /** « Parking des Cèdres » → « PC »: the tile that stands for a logo. */
 const initials = (title: string) =>
@@ -64,6 +67,16 @@ const TOKENS: Partial<Record<Look, Record<string, string>>> = {
     "--color-line-soft": "#eceef1",
     "--color-ink": "#0b0b0c",
     "--color-soft": "#55595f",
+  },
+  // « Comparatif » v2 (03/12/2026): white and pale blue-grey bands, the ink in a deep blue as on parkingorly.fr.
+  compare: {
+    "--color-ground": "#ffffff",
+    "--color-paper": "#ffffff",
+    "--color-tint": "#f2f6fa",
+    "--color-line": "#e3e9f0",
+    "--color-line-soft": "#edf1f5",
+    "--color-ink": "#0b2a4a",
+    "--color-soft": "#5b6b7c",
   },
   // « Prestige » (26/11/2026): white and greys, titles in the text face, black for the action.
   prestige: {
@@ -198,13 +211,16 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
   const fullLabel = compare && fullNights ? fullNightsLabel(fullNights.full, fullNights.today) : null;
   const rich = isRich(site);
   const accent2 = site.accent2 ?? site.accent;
+  const navy = site.accent2 && site.accent2Ink?.toUpperCase() === "#FFFFFF" ? site.accent2 : COMPARE_NAVY;
   const colours = {
     "--ps-accent": site.accent,
     "--ps-ink": site.accentInk,
     "--ps-accent2": accent2,
     "--ps-ink2": site.accent2 ? (site.accent2Ink ?? site.accentInk) : site.accentInk,
     // « Parc »: a deep blue for its contact bar, its title band and its foot.
-    "--ps-dark": "#0e2238",
+    "--ps-dark": compare ? navy : "#0e2238",
+    // « Comparatif »: the titles, the table heads and the bands in a deep blue (its second colour when dark enough).
+    "--ps-navy": navy,
     ...TOKENS[look],
     // One touch of colour in the dark: the bands take a tone of the night, not the second colour.
     ...(look === "night" ? { "--ps-accent2": "#1a212c", "--ps-ink2": "#f2eee6" } : {}),
@@ -232,6 +248,9 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
   const rating = site.rating && !pageKind ? site.rating : null;
   const ratingText = rating ? rating.value.toFixed(1).replace(".", fr.money.decimal) : "";
   const rest = booking ? blocks.filter(b => b !== booking) : blocks;
+  // « Comparatif »: the three prices as offer cards across the foot of the title, when the prices block is on.
+  const offers = compare && !pageKind && blocks.some(b => b.kind === "pricing") ? priceCards(priceRows(parking.pricing)) : [];
+  const offersHref = sitePath(site, site.pages?.includes("tarifs") ? "tarifs" : null, site.pages?.includes("tarifs") ? "" : "#tarifs");
   const draw = (block: SiteBlock) => {
     const Block = BLOCKS[block.kind as SiteBlockKind];
     return <Block block={block} site={site} data={data} idempotencyKey={idempotencyKey} />;
@@ -262,10 +281,10 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
           </span>
         </p>
       )}
-      {(showcase || park || valet || prestige || compare) && (parking.phone || parking.openingHours) && (
+      {(showcase || park || valet || prestige) && (parking.phone || parking.openingHours) && (
         <p
           data-testid="site-topbar"
-          className={park ? "bg-[var(--ps-dark)] text-[13px] text-white" : valet || prestige || compare ? `${prestige ? "bg-paper" : "bg-tint"} text-[13px] text-ink` : "bg-[var(--ps-accent)] text-[13px] text-[var(--ps-ink)]"}
+          className={park ? "bg-[var(--ps-dark)] text-[13px] text-white" : valet || prestige ? `${prestige ? "bg-paper" : "bg-tint"} text-[13px] text-ink` : "bg-[var(--ps-accent)] text-[13px] text-[var(--ps-ink)]"}
         >
           <span className={`${container} flex flex-wrap gap-x-4 gap-y-0.5 py-1.5`}>
             {parking.phone && <span className="font-semibold tabular-nums">{parking.phone}</span>}
@@ -285,12 +304,24 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
               {t.myBooking}
             </a>
           )}
+          {compare && parking.phone ? (
+            // « Comparatif »: the phone in a green pill, as on parkingorly.fr.
+            <a
+              data-testid="site-phone"
+              href={`tel:${parking.phone.replace(/[^+\d]/g, "")}`}
+              className="flex flex-none flex-col items-center rounded-[12px] bg-[#1E7A3C] px-4 py-1.5 text-center leading-tight text-white no-underline md:px-6"
+            >
+              <span className="text-[15px] font-extrabold tabular-nums md:text-[20px]">☎ {parking.phone}</span>
+              {parking.openingHours && <span className="hidden text-[11.5px] font-bold sm:block">{parking.openingHours}</span>}
+            </a>
+          ) : (
           <a
             href={reserve}
             className={prestige ? "flex-none rounded-[4px] bg-white px-4 py-2 text-[14px] font-semibold text-[#0d0d0d]" : "flex-none rounded-[10px] bg-[var(--ps-accent)] px-4 py-2 text-[14px] font-semibold text-[var(--ps-ink)]"}
           >
             {fr.bookingPage.meta}
           </a>
+          )}
         </div>
         {/* On a phone the pages of a site with several pages sit in a row that scrolls sideways. */}
         {hasPages(site) && <Menu site={site} blocks={blocks} narrow />}
@@ -479,33 +510,35 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
         </div>
       )}
       {compare && (
-        // « Comparatif » (02/12/2026, after parkingorly.fr): a plain title, the booking and the prices as two buttons, four chips.
-        <div data-testid="site-hero" className="border-b border-line bg-gradient-to-b from-tint to-ground">
-          <div className={`${container} flex flex-col items-start gap-3 pt-8 pb-8 md:pt-12 md:pb-10`}>
-            <h1 className="max-w-[22ch] text-[30px] leading-[1.1] font-extrabold tracking-tight md:text-[44px]">{heading}</h1>
-            <p className="max-w-[60ch] text-[15.5px] text-soft md:text-[17px]">{lead}</p>
+        // « Comparatif » v2 (03/12/2026, after parkingorly.fr): the banner photo under a deep blue veil, a centred title,
+        // the two buttons and a row of strengths; the offers ride its foot.
+        <div
+          data-testid="site-hero"
+          className="bg-[var(--ps-navy)] bg-cover bg-center text-white"
+          style={photo ? veiled("rgba(11,42,74,.66), rgba(11,42,74,.66)") : { backgroundImage: "linear-gradient(135deg, var(--ps-navy), #1f4f7d)" }}
+        >
+          <div className={`${container} flex flex-col items-center gap-4 pt-12 text-center md:pt-16 ${offers.length > 0 ? "pb-32 md:pb-40" : "pb-12 md:pb-16"}`}>
+            <h1 className="max-w-[20ch] text-[30px] leading-[1.12] font-extrabold md:text-[46px]">{heading}</h1>
+            <p className="max-w-[58ch] text-[16px] text-white/95 md:text-[17px]">{lead}</p>
             {!pageKind && (
-              <p className="flex flex-wrap gap-2 pt-1">
-                <a href={reserve} className="rounded-[10px] bg-[var(--ps-accent)] px-5 py-2.5 text-[15px] font-bold text-[var(--ps-ink)] no-underline">
-                  {t.book}
+              <p className="flex flex-wrap justify-center gap-3 pt-1">
+                <a href={reserve} className="rounded-full bg-[var(--ps-accent)] px-6 py-3 text-[15px] font-bold text-[var(--ps-ink)] no-underline">
+                  {t.compare.bookMine}
                 </a>
-                <a
-                  href={sitePath(site, site.pages?.includes("tarifs") ? "tarifs" : null, site.pages?.includes("tarifs") ? "" : "#tarifs")}
-                  className="rounded-[10px] border-2 border-[var(--ps-accent)] bg-paper px-5 py-2 text-[15px] font-bold text-ink no-underline"
-                >
-                  {t.compare.seePrices}
+                <a href={offersHref} className="rounded-full border-2 border-white px-6 py-2.5 text-[15px] font-bold text-white no-underline">
+                  {t.compare.compareOffers}
                 </a>
               </p>
             )}
             {(chips.length > 0 || rating) && (
-              <ul data-testid="site-chips" className="flex flex-wrap gap-2 pt-1 text-[13.5px] font-semibold">
+              <ul data-testid="site-chips" className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-1 text-[14px] font-semibold">
                 {chips.slice(0, 4).map(chip => (
-                  <li key={chip} className="rounded-full border border-line bg-paper px-3 py-1">
-                    <span aria-hidden="true" className="text-[var(--ps-accent)]">✓</span> {chip}
+                  <li key={chip}>
+                    <span aria-hidden="true">✓</span> {chip}
                   </li>
                 ))}
                 {rating && (
-                  <li data-testid="site-rating" className="rounded-full border border-line bg-paper px-3 py-1">
+                  <li data-testid="site-rating">
                     {ratingText} <span aria-hidden="true">★</span> · {t.reviews(rating.count)}
                   </li>
                 )}
@@ -514,6 +547,7 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
           </div>
         </div>
       )}
+      {compare && offers.length > 0 && <OfferCards data={data} rows={offers} reserve={reserve} details={offersHref} />}
       {look === "simple" && (
         <div className={`${container} flex flex-col gap-2 pt-6 md:pt-10`}>
           <h1 className="font-title text-[30px] leading-[1.1] md:text-[44px]">{heading}</h1>
@@ -521,7 +555,7 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
         </div>
       )}
 
-      <main className="flex flex-1 flex-col gap-8 pb-10 md:gap-10">
+      <main className={compare ? "flex flex-1 flex-col" : "flex flex-1 flex-col gap-8 pb-10 md:gap-10"}>
         {booking && showcase && (
           <div className={`${container} relative z-10 -mt-12`}>
             <div className="rounded-[18px] bg-[var(--ps-accent2)] p-3 text-[var(--ps-ink2)] md:p-4">{draw(booking)}</div>
@@ -547,15 +581,28 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
             <div className="rounded-[8px] border border-line bg-paper p-3 shadow-[0_12px_40px_rgba(0,0,0,.18)] md:p-4">{draw(booking)}</div>
           </div>
         )}
-        {booking && !showcase && !park && !valet && !prestige && look !== "postcard" && <div className={`${container} mt-6`}>{draw(booking)}</div>}
-        {!booking && <div aria-hidden="true" className="-mb-4" />}
+        {booking && compare && <div className={`${container} py-12 md:py-16`}>{draw(booking)}</div>}
+        {booking && !compare && !showcase && !park && !valet && !prestige && look !== "postcard" && <div className={`${container} mt-6`}>{draw(booking)}</div>}
+        {!booking && !compare && <div aria-hidden="true" className="-mb-4" />}
         {destination?.instructions && (
           <section className={`${container} flex flex-col gap-2`}>
             <h2 className="font-title text-[22px] leading-tight md:text-[26px]">{t.onSite}</h2>
             <p className="text-[15.5px] leading-relaxed whitespace-pre-line">{destination.instructions}</p>
           </section>
         )}
-        {rest.map(block =>
+        {compare && rest.map((block, i) =>
+          // « Comparatif »: each block on its own band, pale and white in turn; the bands of colour keep their own.
+          BAND_BLOCKS.includes(block.kind) ? (
+            <div key={block.id} className="empty:hidden">
+              {draw(block)}
+            </div>
+          ) : (
+            <div key={block.id} className={i % 2 === (booking ? 0 : 1) ? "bg-[#F2F6FA]" : "bg-paper"}>
+              <div className={`${container} py-12 empty:hidden md:py-16`}>{draw(block)}</div>
+            </div>
+          ),
+        )}
+        {!compare && rest.map(block =>
           rich && BAND_BLOCKS.includes(block.kind) ? (
             <div key={block.id} className="empty:hidden">
               {draw(block)}
@@ -573,8 +620,64 @@ export function ParkingSite({ site, data, idempotencyKey, page = null, fullNight
         )}
       </main>
 
-      <SiteFooter site={site} data={data} blocks={blocks} dark={park || prestige} logo={site.logoUrl ?? null} />
+      <SiteFooter site={site} data={data} blocks={blocks} dark={park || prestige || compare} logo={site.logoUrl ?? null} />
       {rich && <StickyBar site={site} data={data} reserve={reserve} />}
+    </div>
+  );
+}
+
+/** « Comparatif »: the heads of the three offer cards, violet, blue and green as on parkingorly.fr. */
+const OFFER_HEADS = ["linear-gradient(135deg,#7B5CD6,#9B7BEA)", "linear-gradient(135deg,#1D5FB8,#2E7BD6)", "linear-gradient(135deg,#1E8A48,#2FA65C)"];
+
+/**
+ * « Comparatif » v2 (03/12/2026): the grid's three prices as offer cards astride the foot of the title, each with its
+ * coloured head, the parking's strengths ticked, the price and « Voir les détails » / « Réserver ».
+ */
+function OfferCards({ data, rows, reserve, details }: { data: ParkingResponse; rows: { days: number; priceCents: number }[]; reserve: string; details: string }) {
+  const t = fr.parkingSite.compare;
+  const more = fr.parkingMore;
+  const ticks = trustTiles(data.parking, data.airport.code)
+    .map(tile => tile.title)
+    .slice(0, 3);
+  return (
+    <div className={`${container} relative z-10 -mt-28 md:-mt-32`}>
+      <ul data-testid="site-offers" className="grid gap-5 md:grid-cols-3">
+        {rows.map((row, i) => (
+          <li key={row.days} className="flex flex-col overflow-hidden rounded-[16px] bg-paper shadow-[0_10px_30px_rgba(11,42,74,.14)]">
+            <div className="px-5 pt-4 pb-5 text-white" style={{ backgroundImage: OFFER_HEADS[i % OFFER_HEADS.length] }}>
+              <span className="mb-2 inline-block rounded-full bg-white/25 px-3 py-0.5 text-[12px] font-bold">{t.tags[i] ?? t.tags[2]}</span>
+              <h2 className="text-[22px] leading-tight font-extrabold">{more.days(row.days)}</h2>
+              <p className="text-[14.5px] text-white/95 tabular-nums">
+                {formatEuros(Math.round(row.priceCents / row.days))} {t.perDay}
+              </p>
+            </div>
+            {ticks.length > 0 && (
+              <ul className="flex flex-col px-5 pt-3">
+                {ticks.map(tick => (
+                  <li key={tick} className="border-b border-line-soft py-2 text-[15px]">
+                    <span aria-hidden="true" className="font-extrabold text-[var(--ps-accent)]">
+                      ✓
+                    </span>{" "}
+                    {tick}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="px-5 pt-3 text-[14px] text-soft">
+              <span className="text-[28px] font-extrabold text-ink tabular-nums">{formatEuros(row.priceCents)}</span> · {more.days(row.days)}
+            </p>
+            <p className="mt-auto flex flex-wrap gap-2 px-5 pt-3 pb-5">
+              <a href={details} className="rounded-full bg-[var(--ps-navy)] px-4 py-2 text-[14px] font-bold text-white no-underline">
+                {t.details}
+              </a>
+              <a href={reserve} className="rounded-full bg-[var(--ps-accent)] px-4 py-2 text-[14px] font-bold text-[var(--ps-ink)] no-underline">
+                {fr.parkingSite.book}
+                <span className="sr-only"> : {more.days(row.days)}</span>
+              </a>
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

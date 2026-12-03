@@ -27,12 +27,14 @@ type BlockProps = BlockContext & { block: SiteBlock };
 const card = "rounded-[16px] border border-line bg-paper";
 const heading = "font-title text-[22px] leading-tight md:text-[26px]";
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({ id, title, children, lead, pill }: { id: string; title: string; children: React.ReactNode; lead?: string; pill?: string }) {
   return (
     <section id={id} aria-labelledby={`${id}-titre`} className="flex scroll-mt-20 flex-col gap-3">
+      {pill && <p className="mx-auto rounded-full bg-[#E3ECF7] px-3.5 py-1 text-[13px] font-bold text-[var(--ps-navy)]">{pill}</p>}
       <h2 id={`${id}-titre`} className={heading}>
         {title}
       </h2>
+      {lead && <p className="mx-auto mb-3 max-w-[40em] text-center text-[16px] text-soft">{lead}</p>}
       {children}
     </section>
   );
@@ -40,7 +42,11 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 function Booking({ site, block, idempotencyKey }: BlockProps) {
   return (
-    <Section id="reserver" title={block.title ?? fr.bookingPage.meta}>
+    <Section
+      id="reserver"
+      title={block.title ?? (site.theme === "compare" ? fr.parkingSite.compare.bookTitle : fr.bookingPage.meta)}
+      lead={site.theme === "compare" ? fr.parkingSite.compare.bookLead : undefined}
+    >
       {site.bookable ? (
         <div className={`${card} p-4 md:p-5`}>
           <BookingPageModule page={site} idempotencyKey={idempotencyKey} embedded />
@@ -99,15 +105,15 @@ function ShuttleOrValet({ data }: { data: BlockContext["data"] }) {
   return (
     <div data-testid="site-compare" className="flex flex-col gap-2 pt-2">
       <h3 className="text-[17px] font-bold">{t.tableTitle}</h3>
-      <div className={`${card} overflow-x-auto`}>
+      <div className="overflow-x-auto rounded-[14px] border border-line bg-paper shadow-[0_6px_20px_rgba(11,42,74,.08)]">
         <table className="w-full min-w-[300px] border-collapse text-[14.5px]">
           <thead>
-            <tr className="text-left">
-              <td className="border-b border-line-soft px-4 py-2.5" />
-              <th scope="col" className="border-b border-line-soft px-4 py-2.5 font-bold">
+            <tr className="bg-[var(--ps-navy)] text-left text-white">
+              <td className="px-4 py-3" />
+              <th scope="col" className="px-4 py-3 font-bold">
                 {t.shuttle}
               </th>
-              <th scope="col" className="border-b border-line-soft px-4 py-2.5 font-bold">
+              <th scope="col" className="px-4 py-3 font-bold">
                 {t.valet}
               </th>
             </tr>
@@ -169,24 +175,49 @@ function GreyCardSteps({ steps }: { steps: [string, string][] }) {
   );
 }
 
+/** « Comparatif »: each step on a white card, its number in an orange disc, then the button to book. */
+function OrangeSteps({ steps, reserve }: { steps: [string, string][]; reserve: string }) {
+  return (
+    <>
+      <ol data-testid="site-steps" className={`grid gap-5 ${steps.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}>
+        {steps.map(([title, text], i) => (
+          <li key={title} className="flex flex-col items-center gap-2 rounded-[16px] bg-paper px-5 py-6 text-center shadow-[0_4px_14px_rgba(11,42,74,.07)]">
+            <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-[var(--ps-accent)] text-[14px] font-extrabold text-[var(--ps-ink)]">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <h3 className="text-[19px] leading-tight font-bold">{title}</h3>
+            <p className="text-[15px] leading-relaxed text-soft">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="my-3 text-center">
+        <a href={reserve} className="inline-block rounded-full bg-[var(--ps-accent)] px-6 py-3 text-[15px] font-bold text-[var(--ps-ink)] no-underline">
+          {fr.parkingSite.compare.bookMine}
+        </a>
+      </p>
+    </>
+  );
+}
+
 function Steps({ site, data, block }: BlockProps) {
   const { parking, details, airport } = data;
   const more = fr.parkingMore;
   const shuttle = parking.services.includes("shuttle") && parking.shuttleMinutes;
   const prestige = site.theme === "prestige";
   const valetOnly = parking.services.includes("valet") && !parking.services.includes("shuttle");
-  const numbered =
-    site.theme === "park"
-      ? fr.parkingSite.parkSteps
-      : site.theme === "valet" || (site.theme === "compare" && valetOnly)
-        ? fr.parkingSite.valetSteps
-        : site.theme === "compare"
-          ? fr.parkingSite.parkSteps
-          : null;
+  const compare = site.theme === "compare";
+  const numbered = site.theme === "park" ? fr.parkingSite.parkSteps : site.theme === "valet" ? fr.parkingSite.valetSteps : null;
+  const orange = compare ? (valetOnly ? fr.parkingSite.valetSteps : fr.parkingSite.parkSteps) : null;
   const greyCards = prestige ? (parking.services.includes("valet") ? fr.parkingSite.valetSteps : fr.parkingSite.parkSteps) : null;
   return (
-    <Section id="deroulement" title={block.title ?? fr.parking.howItGoes}>
+    <Section
+      id="deroulement"
+      title={block.title ?? fr.parking.howItGoes}
+      pill={compare ? fr.parkingSite.compare.howPill : undefined}
+      lead={compare ? fr.parkingSite.compare.howLead : undefined}
+    >
       {numbered && <NumberedSteps steps={numbered} />}
+      {orange && <OrangeSteps steps={orange} reserve={sitePath(site, null, "#reserver")} />}
       {greyCards && <GreyCardSteps steps={greyCards} />}
       <dl className={`${card} divide-y divide-line-soft`}>
         <div className="grid gap-1 p-4 sm:grid-cols-[96px_1fr] sm:gap-4 md:px-5">
@@ -257,7 +288,18 @@ function Pricing({ site, data, block }: BlockProps) {
   const cards = isRich(site) ? priceCards(rows) : [];
   // « Prestige »: the three prices on dark tiles.
   const dark = site.theme === "prestige";
-  const offers = site.theme === "compare";
+  if (site.theme === "compare" && cards.length > 0) {
+    return (
+      <Section id="tarifs" title={block.title ?? fr.parkingSite.compare.choose} lead={fr.parkingSite.compare.chooseLead}>
+        <ChooseTable site={site} data={data} rows={cards} />
+        <details className="group">
+          <summary className="cursor-pointer text-[15px] font-semibold">{fr.parkingSite.fullGrid}</summary>
+          <div className="mt-3">{table}</div>
+        </details>
+        <p className="text-[13.5px] text-soft">{more.pricesNote}</p>
+      </Section>
+    );
+  }
   return (
     <Section id="tarifs" title={block.title ?? more.prices}>
       {cards.length > 0 ? (
@@ -275,13 +317,6 @@ function Pricing({ site, data, block }: BlockProps) {
                 <span className={dark ? "text-[17px] font-bold" : "eyebrow"}>{more.days(row.days)}</span>
                 <span className={`leading-none tabular-nums ${dark ? "text-[30px] font-medium" : "text-[32px] font-extrabold"}`}>{formatEuros(row.priceCents)}</span>
                 <span className={`text-[13.5px] tabular-nums ${dark ? "text-white/75" : "text-soft"}`}>{fr.parkingSite.perDay(formatEuros(Math.round(row.priceCents / row.days)))}</span>
-                {offers && (
-                  // « Comparatif »: each price is an offer to book.
-                  <a href={sitePath(site, null, "#reserver")} className="mt-2 rounded-[10px] bg-[var(--ps-accent)] px-4 py-2 text-[14px] font-semibold text-[var(--ps-ink)] no-underline">
-                    {fr.parkingSite.book}
-                    <span className="sr-only"> : {more.days(row.days)}</span>
-                  </a>
-                )}
               </li>
             ))}
           </ul>
@@ -295,6 +330,67 @@ function Pricing({ site, data, block }: BlockProps) {
       )}
       <p className="text-[13.5px] text-soft">{more.pricesNote}</p>
     </Section>
+  );
+}
+
+/**
+ * « Comparatif » v2 (03/12/2026, « Quel parking choisir ? » of parkingorly.fr): the three prices compared in a table with a
+ * deep blue head, from what the parking set in Plazo only, and a button to book under each.
+ */
+function ChooseTable({ site, data, rows }: { site: ParkingSiteInfo; data: ParkingResponse; rows: { days: number; priceCents: number }[] }) {
+  const t = fr.parkingSite.compare;
+  const more = fr.parkingMore;
+  const { parking } = data;
+  const shuttle = parking.services.includes("shuttle");
+  const valet = parking.services.includes("valet");
+  const same = (value: string) => rows.map(() => value);
+  const lines: [string, string[]][] = [
+    [t.rowPrice, rows.map(r => formatEuros(r.priceCents))],
+    [t.rowPerDay, rows.map(r => formatEuros(Math.round(r.priceCents / r.days)))],
+    ...(shuttle ? ([[t.shuttle, same("✓")], [t.rowRide, same(t.rideShuttle(parking.shuttleMinutes || null))]] as [string, string[]][]) : []),
+    ...(valet && !shuttle ? ([[t.rowRide, same(t.rideValet)]] as [string, string[]][]) : []),
+    [t.rowKeys, same(valet && !shuttle ? t.keysHanded : t.keysKept)],
+  ];
+  return (
+    <div data-testid="site-choose" className="relative overflow-x-auto rounded-[14px] border border-line bg-paper shadow-[0_6px_20px_rgba(11,42,74,.08)]">
+      <table className="w-full min-w-[520px] border-collapse text-[15px]">
+        <thead>
+          <tr className="bg-[var(--ps-navy)] text-white">
+            <td className="px-4 py-3.5" />
+            {rows.map(r => (
+              <th key={r.days} scope="col" className="px-4 py-3.5 text-center font-bold">
+                {more.days(r.days)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map(([label, values], i) => (
+            <tr key={label} className={i % 2 ? "bg-[#F8FAFC]" : undefined}>
+              <th scope="row" className="border-t border-line-soft px-4 py-3 text-left font-bold">
+                {label}
+              </th>
+              {values.map((value, j) => (
+                <td key={j} className={`border-t border-line-soft px-4 py-3 text-center tabular-nums ${i === 0 ? "text-[18px] font-extrabold" : ""}`}>
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <tr>
+            <td className="border-t border-line-soft" />
+            {rows.map(r => (
+              <td key={r.days} className="border-t border-line-soft px-3 py-3.5 text-center">
+                <a href={sitePath(site, null, "#reserver")} className="inline-block rounded-full bg-[var(--ps-accent)] px-5 py-2 text-[14px] font-bold text-[var(--ps-ink)] no-underline">
+                  {t.pick}
+                  <span className="sr-only"> : {more.days(r.days)}</span>
+                </a>
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -373,11 +469,31 @@ function Conditions({ data, block }: BlockProps) {
   );
 }
 
-function Faq({ data, block }: BlockProps) {
+function Faq({ site, data, block }: BlockProps) {
   const faq = parkingFaq(data);
   if (faq.length === 0) return null;
   return (
-    <Section id="questions" title={block.title ?? fr.parkingMore.faqTitle(data.parking.title)}>
+    <Section
+      id="questions"
+      title={block.title ?? fr.parkingMore.faqTitle(data.parking.title)}
+      lead={site.theme === "compare" ? fr.parkingSite.compare.faqLead : undefined}
+    >
+      {site.theme === "compare" ? (
+        // « Comparatif »: one white card per question, a round « + » at its end.
+        <div data-testid="site-faq-cards" className="mx-auto flex w-full max-w-[760px] flex-col gap-2.5">
+          {faq.map(([question, answer]) => (
+            <details key={question} className="group rounded-[12px] border border-line bg-paper">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
+                {question}
+                <span aria-hidden="true" className="flex size-6 flex-none items-center justify-center rounded-full bg-tint text-[15px] group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="px-5 pb-4 text-[15px] leading-relaxed text-soft">{answer}</p>
+            </details>
+          ))}
+        </div>
+      ) : (
       <div className={`${card} divide-y divide-line-soft`}>
         {faq.map(([question, answer], i) => (
           <details key={question} open={i === 0} className="p-4 md:px-5">
@@ -386,6 +502,7 @@ function Faq({ data, block }: BlockProps) {
           </details>
         ))}
       </div>
+      )}
     </Section>
   );
 }
@@ -458,6 +575,30 @@ function Text({ site, data, block }: BlockProps) {
         {body}
       </div>
     );
+    if (site.theme === "compare") {
+      // « Comparatif »: the photo and the words share one white card, the photo running to the card's edge.
+      return (
+        <section
+          id={block.id}
+          aria-labelledby={block.title ? `${block.id}-titre` : undefined}
+          data-testid="site-text-photo"
+          className="grid scroll-mt-20 overflow-hidden rounded-[16px] border border-line bg-paper md:grid-cols-2"
+        >
+          <div className={`min-h-[200px] bg-tint bg-cover bg-center ${beside.left ? "" : "md:order-2"}`} style={{ backgroundImage: `url("${beside.url}")` }} />
+          <div className="flex min-w-0 flex-col gap-3 p-6 md:p-8">
+            {block.title && (
+              <h2 id={`${block.id}-titre`} className="text-[22px] leading-tight font-bold">
+                {block.title}
+              </h2>
+            )}
+            {body}
+            <a href={sitePath(site, null, "#reserver")} className="font-bold text-[var(--ps-navy)]">
+              {fr.parkingSite.compare.bookMine} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </section>
+      );
+    }
     return (
       <section id={block.id} aria-labelledby={block.title ? `${block.id}-titre` : undefined} data-testid="site-text-photo" className="grid scroll-mt-20 items-center gap-6 md:grid-cols-2 md:gap-10">
         {beside.left ? (
@@ -516,6 +657,41 @@ function Destinations({ site, block }: BlockProps) {
     </ul>
   );
   const title = block.title ?? t.destinationsTitle;
+  if (site.theme === "compare") {
+    // « Comparatif »: one card per destination, a pale head with its name in a dark pill, then the shuttle.
+    return (
+      <section id="departs" aria-labelledby="departs-titre" className="scroll-mt-20 bg-paper py-12 md:py-16">
+        <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-3 px-4 md:px-8">
+          <h2 id="departs-titre" className={`${heading} text-center`}>
+            {title}
+          </h2>
+          <p className="mx-auto mb-3 max-w-[40em] text-center text-[16px] text-soft">{t.compare.destLead}</p>
+          <ul data-testid="site-destinations" className={`grid gap-5 ${list.length > 1 ? "md:grid-cols-2" : "mx-auto w-full max-w-[520px]"}`}>
+            {list.map(d => (
+              <li key={d.slug} className="flex flex-col overflow-hidden rounded-[16px] border border-line bg-paper">
+                <div className="relative flex h-[120px] items-center justify-center bg-gradient-to-br from-[#C6D3DE] to-[#7E93A7]">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-12 fill-white/80">
+                    <path d={ICONS[d.kind] ?? ICONS.other} />
+                  </svg>
+                  <span className="absolute bottom-3 left-4 rounded-full bg-[var(--ps-navy)] px-3 py-1 text-[13px] font-bold text-white">{d.name}</span>
+                </div>
+                <div className="flex flex-1 flex-col gap-3 p-5">
+                  <p className="text-[15px] leading-relaxed text-soft">{t.destinationText[d.kind] ?? t.destinationText.other}</p>
+                  <p className="mt-auto rounded-[10px] bg-tint px-3.5 py-2.5 text-[14px] font-bold">🚐 {t.compare.destInfo}</p>
+                  {hasPages(site) && (
+                    <a href={sitePath(site, d.slug)} className="font-bold text-[var(--ps-navy)]">
+                      {t.learnMore} <span aria-hidden="true">→</span>
+                      <span className="sr-only"> : {d.name}</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
   if (!band) {
     return (
       <Section id="departs" title={title}>
@@ -539,6 +715,21 @@ function Destinations({ site, block }: BlockProps) {
 function Cta({ site, block }: BlockProps) {
   const t = fr.parkingSite;
   const band = isRich(site);
+  if (site.theme === "compare") {
+    return (
+      <section className="bg-gradient-to-r from-[var(--ps-navy)] to-[#12406E] py-12 text-white md:py-16">
+        <div className="mx-auto flex w-full max-w-[1040px] flex-col items-center gap-3 px-4 text-center md:px-8">
+          <h2 className="text-[26px] leading-tight font-extrabold md:text-[34px]" style={{ color: "#ffffff" }}>
+            {block.title ?? t.ctaTitle}
+          </h2>
+          <p className="text-[16px] text-white/90">{t.compare.ctaLead}</p>
+          <a href={sitePath(site, null, "#reserver")} className="mt-2 rounded-full bg-[var(--ps-accent)] px-6 py-3 text-[15px] font-bold text-[var(--ps-ink)] no-underline">
+            {t.compare.bookMine}
+          </a>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={`bg-[var(--ps-accent)] text-[var(--ps-ink)] ${band ? "py-10" : "rounded-[16px] py-8"}`}>
       <div className="mx-auto flex w-full max-w-[1040px] flex-col items-center gap-4 px-4 text-center md:px-8">

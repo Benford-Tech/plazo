@@ -727,3 +727,21 @@ body:has([data-pro-site]) {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+
+/* « Comparatif » v2 (03/12/2026, d'après parkingorly.fr): Montserrat for the titles, Nunito for the text, navy titles
+   centred above each band. */
+[data-theme-look="compare"] {
+  font-family: var(--font-nunito), var(--font-sans);
+}
+[data-theme-look="compare"] :is(h1, h2, h3, .font-title) {
+  font-family: var(--font-montserrat), var(--font-sans);
+  letter-spacing: -0.01em;
+}
+[data-theme-look="compare"] main :is(h1, h2, h3, .font-title) {
+  color: var(--ps-navy);
+}
+[data-theme-look="compare"] main section > h2.font-title {
+  text-align: center;
+  font-weight: 800;
+  font-size: clamp(26px, 3vw, 34px);
+}
