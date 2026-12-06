@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo_Narrow, Inter } from "next/font/google";
 import Link from "@/components/Link";
-import { currentYear, legalLine } from "@/lib/footer";
+import { currentYear, footerConfig, legalLine } from "@/lib/footer";
 import { fr, lazy } from "@/lib/fr";
 import { COMPANY, PRODUCT_NAME } from "@/lib/product";
 import { PRO_HOME_SECTIONS } from "@/components/loueurs/ProHome";
@@ -61,6 +61,7 @@ const FOOTER_COMPARATORS = (["comparateurs", ...PRO_COMPARATOR_SLUGS] as const).
  */
 export default async function OperatorsLayout({ children, params }: { children: React.ReactNode; params: Promise<{ lang?: string }> }) {
   await enterLocaleFrom(params);
+  const social = footerConfig().social;
   const legal = legalLine(COMPANY, currentYear(), fr.footer.rights, fr.footer.vat);
   return (
     <div
@@ -104,6 +105,18 @@ export default async function OperatorsLayout({ children, params }: { children: 
             <b className="font-pro-display tracking-[.06em] text-lime">{PRODUCT_NAME.toUpperCase()} PRO</b>
             <br />
             {t.footerPitch}
+            {/* 06/12/2026 (« la page linkedin est créée »): the social accounts of product.json, LinkedIn first for the operators. */}
+            {social.length > 0 && (
+              <ul className="mt-3 flex gap-3" data-testid="pro-footer-social">
+                {social.map(s => (
+                  <li key={s.network}>
+                    <a href={s.url} rel="noreferrer" target="_blank" aria-label={fr.footer.followOn(s.label)} className="font-semibold text-lime underline-offset-2 hover:underline">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div>
             {legal.copyright}

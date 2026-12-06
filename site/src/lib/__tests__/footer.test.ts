@@ -22,12 +22,12 @@ const all: FooterSource = {
 };
 
 describe("footer config (A, 15/10/2026)", () => {
-  it("product.json has the footer keys, empty until Joanny gives them, and the real support address (22/10/2026)", () => {
+  it("product.json has the footer keys, the LinkedIn page (06/12/2026) and the real support address (22/10/2026)", () => {
     expect(SUPPORT).toEqual({ phone: "", hours: "", responseTime: "" });
-    expect(SOCIAL).toEqual({ instagram: "", facebook: "", linkedin: "" });
+    expect(SOCIAL).toEqual({ instagram: "", facebook: "", linkedin: "https://www.linkedin.com/company/plazo-pro/" });
     expect(NEWSLETTER).toBe(false);
     // Today: the contact form (contact@plazo.fr), the payment row and the legal line.
-    expect(footerConfig()).toMatchObject({ phone: null, contactForm: { responseTime: null }, social: [], newsletter: false });
+    expect(footerConfig()).toMatchObject({ phone: null, contactForm: { responseTime: null }, social: [{ network: "linkedin", label: "LinkedIn", url: "https://www.linkedin.com/company/plazo-pro/" }], newsletter: false });
   });
 
   it("hides every block whose facts are not given (placeholder support address included)", () => {

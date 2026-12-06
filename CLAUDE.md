@@ -2193,7 +2193,7 @@ Le nom du produit doit rester dans UN seul fichier de configuration (il peut enc
   adresse mail contact@plazo.fr » : reçue par le relais `email-worker/` et renvoyée à `FALLBACK_ADDRESS`, envoyée par Brevo), et `company` : la société éditrice, lue par le site seul (pages légales et
   `/suppression-compte`) ; un champ vide s'affiche « [à compléter] » (sauf dans le pied de page, qui l'omet) ; `support`
   (`phone`, `hours`, `responseTime`), `social` (`instagram`, `facebook`, `linkedin`) et `newsletter` (booléen) : pied de page A
-  du 15/10/2026, lus par le site, chaque bloc caché tant que sa valeur est vide. **Benford Tech** (15/10/2026, d'après les registres
+  du 15/10/2026, lus par le site, chaque bloc caché tant que sa valeur est vide. **LinkedIn (06/12/2026, « la page linkedin est créée »)** : `social.linkedin` = https://www.linkedin.com/company/plazo-pro/ : bouton du pied de page voyageurs, `sameAs` de l'Organization et du `SoftwareApplication` de Plazo Pro, lien « LinkedIn » sous l'accroche du pied de page de pro.plazo.fr (`pro-footer-social`). **Benford Tech** (15/10/2026, d'après les registres
   publics : Sirene, BODACC et VIES ; Pappers refuse les lectures automatiques) : société par actions simplifiée, siège
   29 chemin des Collines, 38080 L'Isle-d'Abeau, 910 729 102 RCS Vienne, TVA FR55910729102, directeur de la publication
   Joanny Simpore ; Plazo est sa marque, et les conditions générales disent que « Plazo » désigne aussi cette société.
