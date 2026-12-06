@@ -188,5 +188,7 @@ export function proSoftwareLd(home: string, plans: { name: string; monthlyCents:
       })),
     },
     ...(publisher ? { publisher: { "@type": "Organization", name: publisher } } : {}),
+    // 06/12/2026: Plazo Pro's LinkedIn page (product.json › social), its official profile for search engines.
+    ...(footerConfig().social.length ? { sameAs: footerConfig().social.map(s => s.url) } : {}),
   };
 }
