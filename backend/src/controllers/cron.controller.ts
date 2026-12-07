@@ -36,6 +36,7 @@ import { TokenService } from '@/services/token.service';
 import { StaffNotificationService } from '@/services/staff-notification.service';
 import { AppUsageService } from '@/services/app-usage.service';
 import { TravellerAppDeviceService } from '@/services/traveller-app-device.service';
+import { ContactInboxService } from '@/services/contact-inbox.service';
 import catchAsync from '@/utils/catchAsync';
 import { logger } from '@/utils/logger';
 
@@ -324,6 +325,8 @@ export class CronController {
     const appDevicesPurged = await Container.get(TravellerAppDeviceService).purge();
     const invitationTrackingsPurged = await Container.get(InvitationTrackingService).purge();
     const appActivityPurged = await Container.get(AppUsageService).purge();
+    // 07/12/2026: the messages of the site's contact form, 12 months after their last activity.
+    const contactMessagesPurged = await Container.get(ContactInboxService).purge();
     const carLocationsPurged = await this.returns.purgeCarLocations();
     // Forwarded confirmation emails: text after 30 days, rows after 90 (M-A).
     const inboundEmails = await this.inbound.purge();
@@ -372,6 +375,7 @@ export class CronController {
       appDevicesPurged,
       invitationTrackingsPurged,
       appActivityPurged,
+      contactMessagesPurged,
       carLocationsPurged,
       inboundEmails,
       reservationsAnonymized,

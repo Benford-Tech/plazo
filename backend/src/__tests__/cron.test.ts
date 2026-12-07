@@ -21,6 +21,7 @@ describe('GET /internal/cron/purge-expired-tokens', () => {
       appLinkClaimsDeleted: 0,
       appDevicesPurged: 0,
       appActivityPurged: 0,
+      contactMessagesPurged: 0,
       arrivalSignalsEnded: 0,
       shuttleTripsEnded: 0,
       smsAbandoned: 0,

@@ -4,6 +4,7 @@ import { Container, Service } from 'typedi';
 import { PRODUCT_NAME, SUPPORT_EMAIL } from '@/config';
 import { contactEmail, isRealSupportEmail } from '@/domain/contact';
 import { ContactDto } from '@/dtos/contact.dto';
+import prisma from '@/database';
 import { HttpException } from '@/utils/httpException';
 import { logger } from '@/utils/logger';
 import { NotificationService } from './notification.service';
@@ -19,9 +20,13 @@ export function replyToName(name: string): string {
     .trim();
 }
 
+/** The link to the message in Plazo, only when absolute (an email cannot follow a relative one). */
+const inboxLink = (url: string) => (/^https?:\/\//.test(url) ? url : null);
+
 /**
  * The site's contact form (footer A, 15/10/2026): each message is emailed to the support address of product.json, Reply-To
- * the visitor, through Brevo. Plazo keeps nothing of it, and logs only a random id (never the name, the address or the text).
+ * the visitor, through Brevo, and since 07/12/2026 kept for Plateforme › Messages du site (answered from the support address,
+ * ContactInboxService). The logs say only a random id (never the name, the address or the text).
  */
 @Service()
 export class ContactService {
@@ -41,8 +46,18 @@ export class ContactService {
     }
     if (!this.available()) throw new HttpException(httpStatus.CONFLICT, 'Contact form not available', 'contact_unavailable');
 
+    const saved = await prisma.contactMessage.create({
+      data: { name: data.name, email: data.email, reference: data.reference ?? null, message: data.message, createdAt: now },
+      select: { id: true },
+    });
     const id = `contact ${randomBytes(4).toString('hex')}`;
-    const message = contactEmail(PRODUCT_NAME, { name: data.name, email: data.email, reference: data.reference, message: data.message }, id, now);
+    const message = contactEmail(
+      PRODUCT_NAME,
+      { name: data.name, email: data.email, reference: data.reference, message: data.message },
+      id,
+      now,
+      inboxLink(this.notifications.proUrl(`/plateforme/messages-site?message=${saved.id}`)),
+    );
     const sent = await this.notifications.emailSupport(
       this.settings.supportEmail,
       { email: data.email, name: replyToName(data.name) },
@@ -50,8 +65,8 @@ export class ContactService {
       id,
       message,
     );
-    // The visitor must know their message did not leave (they can try again, or call).
-    if (!sent) throw new HttpException(httpStatus.BAD_GATEWAY, 'The message could not be sent', 'contact_failed');
+    // 07/12/2026: the message is kept in Plazo, so the visitor need not send it again when the email to the support fails.
+    if (!sent) logger.warn(`[Contact] Email to the support not sent for ${id}: the message waits in Messages du site`);
     return { ok: true };
   }
 }

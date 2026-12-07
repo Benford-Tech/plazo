@@ -40,7 +40,7 @@ export function formatSentAt(date: Date): string {
  * The email the support receives for one message of the form. Replying to it answers the visitor (Reply-To, set by the
  * sender). `id` is a short random id, the only thing the logs say about the message.
  */
-export function contactEmail(productName: string, data: ContactMessage, id: string, sentAt: Date): EmailMessage {
+export function contactEmail(productName: string, data: ContactMessage, id: string, sentAt: Date, inboxUrl?: string | null): EmailMessage {
   const reference = data.reference?.trim() || '';
   const subject = `Formulaire de contact ${productName} · ${data.name}${reference ? ` · ${reference}` : ''}`;
   const rows: [string, string][] = [
@@ -70,6 +70,7 @@ ${rows
 <div style="margin:16px 0 0;padding:14px 16px;background:${COLORS.tint};border-radius:12px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word">${escapeHtml(data.message)}</div>
 <p style="margin:20px 0 8px"><a href="${escapeHtml(replyUrl)}" style="display:inline-block;background:${COLORS.accent};color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:999px">Répondre à ${escapeHtml(data.name)}</a></p>
 <p style="margin:0;font-size:13px;color:${COLORS.soft}">Ou répondez simplement à ce mail : la réponse part à ${escapeHtml(data.email)}.</p>
+${inboxUrl ? `<p style="margin:8px 0 0;font-size:13px"><a href="${escapeHtml(inboxUrl)}" style="color:${COLORS.espresso}">Répondre depuis Plazo (Messages du site)</a></p>` : ''}
 </td></tr>
 </table>
 <p style="max-width:600px;margin:16px auto 0;font-size:12px;color:${COLORS.soft}">Envoyé par le formulaire de contact du site ${escapeHtml(productName)} · ${escapeHtml(id)}</p>
@@ -83,7 +84,48 @@ ${rows
     data.message,
     '',
     `Répondez à ce mail pour écrire directement à ${data.name} (${data.email}).`,
+    ...(inboxUrl ? [`Ou depuis Plazo : ${inboxUrl}`] : []),
     `— ${productName} · ${id}`,
   ].join('\n');
+  return { subject, html, text };
+}
+
+/** 07/12/2026: the answer longest text, and how long a message of the form is kept after its last activity. */
+export const CONTACT_REPLY_MAX = 5000;
+export const CONTACT_KEEP_MS = 365 * 24 * 3600 * 1000;
+
+/** The subject of an answer: the one the support's « Répondre » button already used. */
+export function contactReplySubject(productName: string, reference?: string | null): string {
+  return `Re: votre message à ${productName}${reference ? ` · ${reference}` : ''}`;
+}
+
+/**
+ * An answer written in Plateforme › Messages du site (07/12/2026, direction A), sent from the support address: the text as
+ * written (line breaks kept), the sender's first name and the product, then the visitor's message quoted below.
+ */
+export function contactReplyEmail(
+  productName: string,
+  data: { name: string; reference?: string | null; reply: string; signature: string; original: string; originalAt: Date },
+): EmailMessage {
+  const subject = contactReplySubject(productName, data.reference);
+  const quoted = `Votre message du ${formatSentAt(data.originalAt)}`;
+  const html = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:${COLORS.ground};font-family:Helvetica,Arial,sans-serif;color:${COLORS.ink}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.ground}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border:1px solid ${COLORS.line};border-radius:16px">
+<tr><td style="padding:18px 24px 0"><span style="display:inline-block;background:${COLORS.accent};color:#fff;font-weight:800;font-size:16px;padding:6px 12px;border-radius:8px">${escapeHtml(productName)}</span></td></tr>
+<tr><td style="padding:20px 24px 24px">
+<div style="font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word">${escapeHtml(data.reply)}</div>
+<p style="margin:18px 0 0;font-size:15px">${escapeHtml(data.signature)}<br><span style="color:${COLORS.soft}">${escapeHtml(productName)}</span></p>
+<div style="margin:22px 0 0;padding:12px 14px;border-left:3px solid ${COLORS.line};color:${COLORS.soft};font-size:13px;line-height:1.5">
+<div style="margin-bottom:4px">${escapeHtml(quoted)} :</div>
+<div style="white-space:pre-wrap;word-break:break-word">${escapeHtml(data.original)}</div></div>
+<p style="margin:16px 0 0;font-size:12px;color:${COLORS.soft}">Répondez simplement à ce mail pour nous écrire.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  const text = [data.reply, '', data.signature, productName, '', `${quoted} :`, ...data.original.split('\n').map(line => `> ${line}`)].join('\n');
   return { subject, html, text };
 }

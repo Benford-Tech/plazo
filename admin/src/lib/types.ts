@@ -3243,3 +3243,36 @@ export interface BlogWeek {
 export type BlogArticleEdit = Partial<
   Pick<BlogArticle, "topic" | "query" | "slug" | "title" | "metaTitle" | "metaDescription" | "intro" | "body" | "related">
 >;
+
+/** Plateforme › Messages du site (07/12/2026, direction A). */
+export type ContactMessageStatus = "new" | "replied" | "handled";
+export interface ContactMessageRow {
+  id: string;
+  name: string;
+  email: string;
+  reference: string | null;
+  preview: string;
+  status: ContactMessageStatus;
+  createdAt: string;
+  repliedAt: string | null;
+  replies: number;
+}
+export interface ContactMessageList {
+  data: ContactMessageRow[];
+  counts: { todo: number; replied: number; handled: number };
+}
+export interface ContactMessageDetail {
+  id: string;
+  name: string;
+  email: string;
+  reference: string | null;
+  message: string;
+  status: ContactMessageStatus;
+  createdAt: string;
+  repliedAt: string | null;
+  handledAt: string | null;
+  booking: { reference: string; parking: string; operatorId: string } | null;
+  replies: { id: string; body: string; sentByName: string; createdAt: string }[];
+  from: string | null;
+  canReply: boolean;
+}

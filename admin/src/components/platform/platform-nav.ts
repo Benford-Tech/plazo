@@ -1,7 +1,12 @@
 import { Building2, LayoutDashboard, Send } from "lucide-react";
 import { fr } from "@/lib/fr";
 
-type Item = { to: string; label: string; end?: boolean; badge?: "listings" };
+type Item = {
+  to: string;
+  label: string;
+  end?: boolean;
+  badge?: "listings" | "messages";
+};
 
 export const PLATFORM_GROUPS: { label: string; items: Item[] }[] = [
   {
@@ -17,6 +22,11 @@ export const PLATFORM_GROUPS: { label: string; items: Item[] }[] = [
       { to: "/plateforme/reservations", label: fr.platform.tabs.reservations },
       { to: "/plateforme/paiements", label: fr.platform.tabs.payments },
       { to: "/plateforme/invitations", label: fr.platform.tabs.invitations },
+      {
+        to: "/plateforme/messages-site",
+        label: fr.platform.tabs.contactMessages,
+        badge: "messages",
+      },
     ],
   },
   {

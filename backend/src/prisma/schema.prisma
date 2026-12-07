@@ -807,6 +807,41 @@ model ForumWatchRun {
   @@map("forum_watch_runs")
 }
 
+/// 07/12/2026 (« Pouvoir répondre aux messages du formulaire depuis le panneau admin et avec le mail de plazo », direction A): each
+/// message of www.plazo.fr's contact form, kept for Plateforme › Messages du site and answered from contact@plazo.fr; erased 12
+/// months after the last activity. status: new · replied · handled.
+model ContactMessage {
+  id            String         @id @default(cuid())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  name          String
+  email         String
+  reference     String?
+  message       String
+  status        String         @default("new")
+  repliedAt     DateTime?
+  handledAt     DateTime?
+  replies       ContactReply[]
+
+  @@index([status, createdAt])
+  @@index([updatedAt])
+  @@map("contact_messages")
+}
+
+/// One answer sent from Plateforme › Messages du site (the text as sent, who sent it).
+model ContactReply {
+  id          String         @id @default(cuid())
+  messageId   String
+  message     ContactMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  body        String
+  sentById    String?
+  sentByName  String
+  createdAt   DateTime       @default(now())
+
+  @@index([messageId, createdAt])
+  @@map("contact_replies")
+}
+
 /// 17/11/2026: a discussion already mailed (sha256 of its address), never mailed again; forgotten after 180 days.
 model ForumWatchSeen {
   key    String   @id

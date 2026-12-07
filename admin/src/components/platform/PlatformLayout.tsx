@@ -118,6 +118,12 @@ export function PlatformLayout() {
     queryFn: adminApi.getPlatformOverview,
     staleTime: 60_000,
   });
+  const contactCount = useQuery({
+    queryKey: ["platform", "contact-count"],
+    queryFn: adminApi.getContactMessagesCount,
+    refetchInterval: 60_000,
+  });
+  const unreadMessages = contactCount.data?.unread ?? 0;
   const pendingListings =
     overview.data?.todos.filter((t) => t.kind === "listing_review").length ?? 0;
   const firstName = user?.firstName ?? user?.name ?? "";
@@ -167,6 +173,11 @@ export function PlatformLayout() {
                     }
                   >
                     <span>{item.label}</span>
+                    {item.badge === "messages" && unreadMessages > 0 && (
+                      <span className="rounded-full bg-[#B45309] px-2 text-xs font-semibold text-white">
+                        {unreadMessages}
+                      </span>
+                    )}
                     {item.badge === "listings" && pendingListings > 0 && (
                       <span className="rounded-full bg-[#B45309] px-2 text-xs font-semibold text-white">
                         {pendingListings}
@@ -215,7 +226,7 @@ export function PlatformLayout() {
           </main>
         )}
       </div>
-      <PlatformTabBar pending={pendingListings} />
+      <PlatformTabBar pending={pendingListings + unreadMessages} />
     </div>
   );
 }

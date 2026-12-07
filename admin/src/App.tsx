@@ -67,6 +67,7 @@ const PlatformProspectingPage = lazy(
 const PlatformSeoPage = lazy(() => import("@/pages/platform/SeoPage"));
 const PlatformArticlesPage = lazy(() => import("@/pages/platform/ArticlesPage"));
 const PlatformInvitationsPage = lazy(() => import("@/pages/platform/InvitationsPage"));
+const PlatformContactMessagesPage = lazy(() => import("@/pages/platform/ContactMessagesPage"));
 const PlatformAppsPage = lazy(() => import("@/pages/platform/AppsPage"));
 const PlatformWelcomeEmailsPage = lazy(() => import("@/pages/platform/WelcomeEmailsPage"));
 const CapacityStudiesPage = lazy(
@@ -399,6 +400,10 @@ const App = () => (
               <Route
                 path="/plateforme/invitations"
                 element={lazyPage(<PlatformInvitationsPage />)}
+              />
+              <Route
+                path="/plateforme/messages-site"
+                element={lazyPage(<PlatformContactMessagesPage />)}
               />
               <Route
                 path="/plateforme/referencement"
