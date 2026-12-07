@@ -2750,8 +2750,17 @@ Le nom du produit doit rester dans UN seul fichier de configuration (il peut enc
   contact mis à niveau (23/10/2026, « mets à niveau le mail de contact »)** : `contactEmail` (`domain/contact.ts`) prend la forme des
   mails du loueur, aux couleurs du site : plaque orange « Plazo » et libellé « Formulaire de contact », titre « Nouveau message
   de <nom> », lignes Nom · E-mail · Réservation · Envoyé le, le message dans un encart, bouton orange « Répondre à <nom> »
-  (`mailto:` avec l'objet « Re: votre message à Plazo · <référence> »), rappel que répondre au mail écrit au visiteur (Reply-To). Politique de confidentialité (formulaire envoyé par e-mail au service client, pas gardé
-  au-delà ; lettre chez Brevo, double confirmation, gardée jusqu'à la désinscription en un clic, puis marquée désinscrite chez
+  (`mailto:` avec l'objet « Re: votre message à Plazo · <référence> »), rappel que répondre au mail écrit au visiteur (Reply-To). **Répondre depuis Plazo, direction A (07/12/2026, « Pouvoir repondre aux message du formulaire depuis le panneau admin et avec le mail de plazo »,
+  maquettes https://claude.ai/artifact/6a43nQkKqzNZDcmqq7BbN3)** : chaque message du formulaire est gardé (tables `contact_messages`, `contact_replies`,
+  migration `contact_messages`, CHECK) et le mail au service client porte « Répondre depuis Plazo » ; un mail qui ne part pas ne fait plus échouer
+  l'envoi (202, le message attend dans Plazo). Plateforme › Pilotage › « Messages du site » (`/pro/plateforme/messages-site`, `ContactMessagesPage`,
+  compteur des nouveaux sur le rail et « Plus ») : onglets À traiter · Répondus · Traités, liste puis fil (`?message=`), réservation retrouvée par sa
+  référence Plazo ou le numéro du comparateur (espaces, « # », tirets et points ignorés, une seule) avec « Ouvrir l'espace du loueur », réponse en texte
+  envoyée par Brevo depuis contact@plazo.fr, signée du prénom de l'administrateur, le message du visiteur cité dessous (`contactReplyEmail`), état
+  Nouveau → Répondu → Traité. `ContactInboxService`, routes `GET /internal/platform/contact-messages[?view=todo|replied|handled]`, `…/count`, `…/:id`,
+  `POST …/:id/reply { text }` (400 `text` required · too_long, 409 `email_unavailable` · `email_failed`), `…/handle`, `…/unhandle`
+  (`PlatformAdminMiddleware`, tracés `contact_message.*`) ; purge de nuit 12 mois après le dernier échange (`contactMessagesPurged`). La réponse du
+  visiteur arrive dans Gmail (contact@ y est transféré). Tests `contact-inbox.test.ts`, `ContactMessagesPage.test.tsx`. Politique de confidentialité (formulaire gardé 12 mois avec les réponses depuis le 07/12/2026 ; lettre chez Brevo, double confirmation, gardée jusqu'à la désinscription en un clic, puis marquée désinscrite chez
   Brevo) et conditions générales (le
   formulaire à côté de l'adresse du service client, dès qu'elle est réelle) mises à jour.
 - **Page aéroport refaite, direction A « Bandeau sombre » (24/11/2026, capture de la page Lyon d'un comparateur, maquettes

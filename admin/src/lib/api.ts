@@ -56,6 +56,8 @@ import type {
   SmsStatus,
   PhoneHistory,
   PlatformInvitations,
+  ContactMessageList,
+  ContactMessageDetail,
   PlatformApps,
   WelcomeReport,
   PlatformSeo,
@@ -1648,6 +1650,21 @@ export const adminApi = {
   // 06/11/2026 (SEO local, A + M2).
   resendPlatformInvitation: (staffId: string) =>
     apiRequest<{ emailSent: boolean }>(`/internal/platform/invitations/${encodeURIComponent(staffId)}/resend`, { method: "POST" }),
+  getContactMessages: (view: string) =>
+    apiRequest<ContactMessageList>(`/internal/platform/contact-messages?view=${encodeURIComponent(view)}`),
+  getContactMessagesCount: () => apiRequest<{ unread: number }>("/internal/platform/contact-messages/count"),
+  getContactMessage: (id: string) =>
+    apiRequest<{ data: ContactMessageDetail }>(`/internal/platform/contact-messages/${encodeURIComponent(id)}`),
+  replyContactMessage: (id: string, text: string) =>
+    apiRequest<{ data: ContactMessageDetail }>(`/internal/platform/contact-messages/${encodeURIComponent(id)}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  setContactMessageHandled: (id: string, handled: boolean) =>
+    apiRequest<{ data: ContactMessageDetail }>(
+      `/internal/platform/contact-messages/${encodeURIComponent(id)}/${handled ? "handle" : "unhandle"}`,
+      { method: "POST" },
+    ),
   getPlatformInvitations: (view: string) => apiRequest<PlatformInvitations>(`/internal/platform/invitations?view=${encodeURIComponent(view)}`),
   getPlatformSeo: (days: number) => apiRequest<PlatformSeo>(`/internal/platform/seo?days=${days}`),
   getBlogWeek: (monday: string | null) =>

@@ -9,6 +9,7 @@ import { SeoRoute } from './seo.route';
 import { BlogRoute } from './blog.route';
 import { AppDeviceRoute } from './app-device.route';
 import { ContactRoute } from './contact.route';
+import { ContactInboxRoute } from './contact-inbox.route';
 import { CronRoute } from './cron.route';
 import { DashboardRoute } from './dashboard.route';
 import { HealthRoute } from './health.route';
@@ -86,6 +87,7 @@ const AppRoutes = [
   new PublicBookingRoute(),
   new AppLinkRoute(),
   new ContactRoute(),
+  new ContactInboxRoute(),
   new SeoRoute(),
   new BlogRoute(),
   new AppUsageRoute(),

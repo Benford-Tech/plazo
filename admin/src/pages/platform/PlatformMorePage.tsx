@@ -21,6 +21,12 @@ export default function PlatformMorePage() {
     queryFn: adminApi.getPlatformOverview,
     staleTime: 60_000,
   });
+  const contactCount = useQuery({
+    queryKey: ["platform", "contact-count"],
+    queryFn: adminApi.getContactMessagesCount,
+    refetchInterval: 60_000,
+  });
+  const unreadMessages = contactCount.data?.unread ?? 0;
   const pending =
     overview.data?.todos.filter((t) => t.kind === "listing_review").length ?? 0;
   const groups = PLATFORM_GROUPS.map((group) => ({
@@ -29,7 +35,10 @@ export default function PlatformMorePage() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4" data-testid="platform-more">
+    <div
+      className="mx-auto flex max-w-xl flex-col gap-4"
+      data-testid="platform-more"
+    >
       <h1 className="font-narrow text-2xl font-bold text-lime-deep">
         {fr.nav.more}
       </h1>
@@ -40,18 +49,29 @@ export default function PlatformMorePage() {
           </h2>
           <ul className="overflow-hidden rounded-[14px] border border-panel-line bg-white">
             {group.items.map((item) => (
-              <li key={item.to} className="border-b border-panel-line last:border-b-0">
+              <li
+                key={item.to}
+                className="border-b border-panel-line last:border-b-0"
+              >
                 <Link
                   to={item.to}
                   className="flex min-h-12 items-center gap-2 px-3.5 text-[15px] hover:bg-panel-2"
                 >
                   <span className="min-w-0 flex-1">{item.label}</span>
+                  {item.badge === "messages" && unreadMessages > 0 && (
+                    <span className="rounded-full bg-[#B45309] px-2 text-xs font-semibold text-white">
+                      {unreadMessages}
+                    </span>
+                  )}
                   {item.badge === "listings" && pending > 0 && (
                     <span className="rounded-full bg-[#B45309] px-2 text-xs font-semibold text-white">
                       {pending}
                     </span>
                   )}
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  <ChevronRight
+                    className="h-4 w-4 text-muted-foreground"
+                    aria-hidden
+                  />
                 </Link>
               </li>
             ))}

@@ -8,7 +8,7 @@ import { NotificationService } from '@/services/notification.service';
 import { logger } from '@/utils/logger';
 import { api } from './utils/helpers';
 
-// Footer A (15/10/2026): the site's contact form and « La lettre Plazo ». No table is involved; Brevo is mocked.
+// Footer A (15/10/2026): the site's contact form and « La lettre Plazo ». Brevo is mocked; the messages are kept since 07/12/2026.
 
 const BREVO_EMAIL = 'https://api.brevo.com/v3/smtp/email';
 const BREVO_DOI = 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation';
@@ -235,17 +235,17 @@ describe('POST /api/public/contact', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('502 contact_failed quand Brevo refuse ou ne répond pas (le visiteur peut réessayer)', async () => {
+  it('Brevo refuse ou ne répond pas : 202 quand même, le message attend dans Messages du site (07/12/2026)', async () => {
     brevoOn();
     contactService.settings.supportEmail = SUPPORT;
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'unauthorized', message: 'Key not found' }), { status: 401 }));
+    const before = await prisma.contactMessage.count();
     let res = await contact(form());
-    expect(res.status).toBe(502);
-    expect(res.body.code).toBe('contact_failed');
+    expect(res.status).toBe(202);
     fetchMock.mockRejectedValueOnce(new Error('network down'));
     res = await contact(form());
-    expect(res.status).toBe(502);
-    expect(res.body.code).toBe('contact_failed');
+    expect(res.status).toBe(202);
+    expect(await prisma.contactMessage.count()).toBe(before + 2);
   });
 
   it('400 avec un code par champ', async () => {

@@ -31,13 +31,13 @@ export interface LegalDoc {
  * - Terms: 19/10/2026, the signed contract and the condition reports (articles 9 and 11); 15/10/2026, the publisher's details (Benford Tech) and « Plazo » naming that company too, the contact form next
  *   to the service client's address once there is a real one (footer A); 12/10/2026, night fees.
  * - Legal notice: 15/10/2026, the publisher's details.
- * - Privacy: 15/11/2026, the follow-up of the invitation emails (open image, tracked store and demo links, device type,
+ * - Privacy: 07/12/2026, the contact form's messages kept 12 months with the answers (Plateforme › Messages du site); 15/11/2026, the follow-up of the invitation emails (open image, tracked store and demo links, device type,
  *   password and first sign-in, 13 months); 12/11/2026, the WhatsApp messages travellers write (or write from the Plazo app) and the text of those Plazo sends, kept 30 days; 03/11/2026, the messages by WhatsApp (Meta) with the SMS as fallback; 19/10/2026, the signed contract and the condition reports' photos; 18/10/2026, the prospecting emails to airport parkings (Plateforme › Prospection); 15/10/2026, the controller's details, the contact form and « La lettre » (footer A); 13/10/2026, Plazo Pro
  *   sign-in with Apple / Google, the code of the day, account deletion.
  */
 export const TERMS_VERSION = "13 novembre 2026";
 export const NOTICE_VERSION = "6 novembre 2026";
-export const PRIVACY_VERSION = "25 novembre 2026";
+export const PRIVACY_VERSION = "7 décembre 2026";
 export const TO_COMPLETE = "[à compléter]";
 
 const filled = (value: string) => value.trim() || TO_COMPLETE;
@@ -415,7 +415,7 @@ export function privacyDoc(company: Company = COMPANY, email: string = SUPPORT_E
             "File d’envoi des SMS (numéro du destinataire et texte du message, montré à l’équipe du parking dans sa messagerie ; jamais un code de signature) : 30 jours.",
             "Messages WhatsApp, SMS écrits au téléphone du parking et messages écrits depuis l’app Plazo (numéro, texte des messages envoyés par Plazo, messages que vous écrivez et réponses de l’équipe, état de remise) : 30 jours ; les photos et messages vocaux restent chez WhatsApp et ne sont que relus à la demande de l’équipe.",
             "E-mails de confirmation transférés par un parking : texte effacé après 30 jours, trace de réception supprimée après 90 jours.",
-            `Message envoyé par le formulaire de contact : transmis par e-mail au service client de ${p}, il n’est pas gardé par le site ni par ses serveurs au-delà de cet envoi ; l’échange reste ensuite dans la messagerie du service client, le temps de traiter votre demande.`,
+            `Message envoyé par le formulaire de contact : transmis par e-mail au service client de ${p} et gardé avec nos réponses dans l’espace de ${p} réservé à ses administrateurs, 12 mois après le dernier échange, puis effacé ; nos réponses partent de l’adresse du service client.`,
             `Lettre ${p} : votre adresse reste inscrite chez Brevo jusqu’à votre désinscription, en un clic depuis chaque lettre ; une inscription que vous ne confirmez pas n’est ajoutée à aucune liste. Après une désinscription, Brevo garde l’adresse marquée comme désinscrite, seulement pour ne plus vous écrire ; vous pouvez en demander l’effacement (article 8). Pour limiter les e-mails de confirmation envoyés à une même adresse, son empreinte reste en mémoire 48 heures au plus.`,
             `Adresse IP : en mémoire pour limiter les abus, deux heures au plus (7 jours pour les essais du code du jour de ${p} Pro) ; les journaux techniques de l’hébergeur sont gardés quelques jours au plus.`,
             `Identité Apple ou Google d’un membre de l’équipe d’un parking : supprimée avec son compte ${p} Pro ; si elle n’est liée à aucun parking (jamais rejoint, ou quitté), supprimée avec ses demandes après 30 jours sans connexion ni demande.`,
