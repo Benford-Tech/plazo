@@ -1,7 +1,7 @@
 name: Suivi d'un contrat (lecture seule)
 
 # 09/12/2026: the contract trail of the operator where a team member works (sent, reminded, signed or not).
-# Read only, by hand (.github/scripts/contract_trail.py). Addresses masked.
+# Read only (bookings read through « Ouvrir son espace »), by hand (.github/scripts/contract_trail.py). Addresses masked.
 on:
   workflow_dispatch:
     inputs:
