@@ -1,0 +1,29 @@
+name: Suivi d'un contrat (lecture seule)
+
+# 09/12/2026: the contract trail of the operator where a team member works (sent, reminded, signed or not).
+# Read only, by hand (.github/scripts/contract_trail.py). Addresses masked.
+on:
+  workflow_dispatch:
+    inputs:
+      personne:
+        description: "Prénom et nom du membre de l'équipe du loueur"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  trail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Lire le suivi
+        env:
+          PLAZO_ADMIN_EMAIL: ${{ secrets.PLAZO_ADMIN_EMAIL }}
+          PLAZO_ADMIN_PASSWORD: ${{ secrets.PLAZO_ADMIN_PASSWORD }}
+          PERSON: ${{ inputs.personne }}
+        run: python3 .github/scripts/contract_trail.py
