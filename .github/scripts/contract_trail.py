@@ -10,6 +10,7 @@ import os
 import sys
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = (os.environ.get("PLAZO_API", "").strip() or "https://www.plazo.fr/api").rstrip("/")
@@ -53,6 +54,55 @@ def items(payload, *keys):
         if isinstance((payload or {}).get(key), list):
             return payload[key]
     return []
+
+
+def view_as(op, token):
+    try:
+        session = call("POST", f"/internal/platform/operators/{op['id']}/view-as", {}, token=token) or {}
+    except RuntimeError:
+        return None
+    return ((session.get("access") or {}).get("token")) or None
+
+
+def traveller_trail(op, token):
+    """The bookings in the traveller's name at this operator (read through « Ouvrir son espace »)."""
+    consult = view_as(op, token)
+    if not consult:
+        return 0
+    try:
+        page = call("GET", f"/internal/reservations?q={urllib.parse.quote(PERSON)}&page=1", token=consult) or {}
+        rows = items(page, "data", "reservations", "docs")
+        for r in rows:
+            rid = r["id"]
+            print(f"\n=== Réservation {r.get('reference')} · {op.get('name')} · {r.get('customerName')} · "
+                  f"{r.get('channel')} {r.get('channelDetail') or ''} · {r.get('status')} · arrivée {r.get('arrivalAt')} · retour {r.get('returnAt')}")
+            paper = call("GET", f"/internal/reservations/{rid}/paperwork", token=consult) or {}
+            paper = paper.get("data", paper)
+            c = paper.get("contract") or {}
+            s = c.get("signed")
+            tpl = c.get("template") or {}
+            print(f"Contrat de stationnement : {'SIGNÉ le ' + s['signedAt'] + ' par ' + s['signerName'] + ' (' + str(s.get('method')) + ')' if s else 'PAS SIGNÉ'}"
+                  f" · modèle {tpl.get('title') or 'Plazo'} v{tpl.get('version') or '-'} · signable en ligne {c.get('travellerCanSign')}"
+                  f" · code par SMS possible {c.get('codeAvailable')} · mobile {c.get('phoneMasked')}")
+            msgs = call("GET", f"/internal/reservations/{rid}/messages", token=consult) or {}
+            print("Messages envoyés au client (30 derniers jours) :")
+            for m in items(msgs, "data", "messages"):
+                print(f"  · {m.get('at')} · {m.get('kind')} · {m.get('channel')} · {m.get('status')}"
+                      f"{' (' + m['statusAt'] + ')' if m.get('statusAt') else ''}")
+            hist = call("GET", f"/internal/reservations/{rid}/history", token=consult) or {}
+            print("Historique :")
+            for h in items(hist, "data", "entries", "history"):
+                who = (h.get("author") or {})
+                print(f"  · {h.get('at')} · {h.get('action') or h.get('label')} · {who.get('name') or who.get('kind') or ''}")
+        return len(rows)
+    except RuntimeError as error:
+        print(f"  {op.get('name')} : {error}")
+        return 0
+    finally:
+        try:
+            call("POST", "/internal/auth/logout", {}, token=consult)
+        except RuntimeError:
+            pass
 
 
 def main():
@@ -115,8 +165,11 @@ def main():
                 print("  rien")
             for j in journal:
                 print(f"  · {j.get('at')} · {j.get('action')} · par {j.get('by')}")
-        if not found:
-            print(f"Personne nommée « {PERSON} » dans les équipes des loueurs.")
+        print(f"\n{len(operators)} loueurs parcourus, {found} avec ce membre dans l'équipe.")
+        booked = 0
+        for op in operators:
+            booked += traveller_trail(op, token)
+        print(f"{booked} réservation(s) au nom de « {PERSON} ».")
     finally:
         try:
             call("POST", "/internal/auth/logout", {}, token=token)
