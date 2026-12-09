@@ -89,6 +89,13 @@ def traveller_trail(op, token):
             for m in items(msgs, "data", "messages"):
                 print(f"  · {m.get('at')} · {m.get('kind')} · {m.get('channel')} · {m.get('status')}"
                       f"{' (' + m['statusAt'] + ')' if m.get('statusAt') else ''}")
+            sent = call("GET", "/internal/whatsapp/sent", token=consult) or {}
+            print("Textes envoyés (lien de la réservation masqué par Plazo) :")
+            for m in items(sent, "data", "messages"):
+                if ((m.get("reservation") or {}).get("id")) != rid:
+                    continue
+                print(f"  · {m.get('at') or m.get('createdAt') or m.get('sentAt')} · {m.get('kind')} · {m.get('channel')} · {m.get('status')}")
+                print("    " + (m.get("text") or "(texte non gardé)").replace("\n", "\n    "))
             hist = call("GET", f"/internal/reservations/{rid}/history", token=consult) or {}
             print("Historique :")
             for h in items(hist, "data", "entries", "history"):
