@@ -40,3 +40,20 @@ describe("the short link pages", () => {
     });
   });
 });
+
+// Plazo Pro is French only (10/12/2026): a language prefix on pro.plazo.fr leads to the French page, never a 404 on www.
+describe("Plazo Pro in another language", () => {
+  it("redirects to the French page on pro.plazo.fr", async () => {
+    process.env.NEXT_PUBLIC_PRO_SITE_URL = "https://pro.plazo.fr";
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const config = (await import("../../../next.config")).default;
+    const redirects = await config.redirects!();
+    const proHost = [{ type: "host", value: "pro.plazo.fr" }];
+    expect(redirects).toContainEqual(expect.objectContaining({ source: "/:lang(en|de|es|pt|pl|ro|ru|uk)", has: proHost, destination: "/" }));
+    const pages = redirects.find(r => r.destination === "/:page");
+    expect(pages?.source).toMatch(/^\/:lang\(en\|.*\)\/:page\(tarifs\|.*navette.*\)$/);
+    expect(redirects.indexOf(pages!)).toBeLessThan(redirects.findIndex(r => r.source.startsWith("/:path(")));
+    delete process.env.NEXT_PUBLIC_PRO_SITE_URL;
+  });
+});

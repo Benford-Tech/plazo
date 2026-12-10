@@ -53,6 +53,15 @@ const nextConfig: NextConfig = {
             { source: OPERATORS_PREFIX, destination: `${PRO_SITE_URL}/`, permanent: true },
             { source: `${OPERATORS_PREFIX}/tarifs`, destination: `${PRO_SITE_URL}/tarifs`, permanent: true },
             { source: `${OPERATORS_PREFIX}/:topic(${PRO_TOPICS})`, destination: `${PRO_SITE_URL}/:topic`, permanent: true },
+            // 10/12/2026: Plazo Pro is French only; /en/navette, /de… on pro.plazo.fr went on to www, where they are 404s.
+            // A language prefix there leads to the French page of the same name.
+            { source: `/${OTHER_LANG}`, has: [{ type: "host" as const, value: PRO_HOST }], destination: "/", permanent: true },
+            {
+              source: `/${OTHER_LANG}/:page(tarifs|${PRO_TOPICS})`,
+              has: [{ type: "host" as const, value: PRO_HOST }],
+              destination: "/:page",
+              permanent: true,
+            },
             // 28/10/2026 (SEO audit): pro.plazo.fr served the whole travellers' site too, a copy of www. Any page other than
             // Plazo Pro's own (and the files: scripts, images, robots.txt, sitemap.xml) goes to its one address on www.
             // Never when www itself would be pro.plazo.fr (a loop).
