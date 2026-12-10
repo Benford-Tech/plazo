@@ -2389,7 +2389,11 @@ export interface ContractField {
   size?: number;
 }
 
+/** Which bookings sign the contract (10/12/2026): shuttle, or valet at the terminal. */
+export type ContractHandover = "shuttle" | "valet";
+
 export interface ContractTemplates {
+  handover?: ContractHandover;
   current: ContractTemplate | null;
   history: ContractTemplate[];
   plazoSignedCount: number;

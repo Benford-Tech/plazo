@@ -6,6 +6,7 @@ import { PRODUCT_NAME, signatureCodeSecret } from '@/config';
 import prisma, { OperatorContractTemplate, Prisma, Reservation } from '@/database';
 import { EmailMessage } from '@/domain/booking-messages';
 import { bookingFieldFacts, fieldsOf, signatureStamp, trainOf, travelLine } from '@/domain/contract-fields';
+import { valetMeetingPointOf } from '@/domain/valet';
 import { buildSignedContractPdf, signedFileNames, templateDocument, templateVersion } from '@/domain/contract-template';
 import {
   CODE_MAX_ATTEMPTS,
@@ -16,6 +17,7 @@ import {
   codeMatches,
   codeSms,
   CONTRACT_VERSION,
+  VALET_CONTRACT_VERSION,
   ContractDocument,
   contractDocument,
   contractText,
@@ -74,7 +76,7 @@ const RETURN_STATUSES = ['arrived', 'shuttled_out', 'return_requested', 'back_at
 const PURGE_BATCH = 200;
 
 const WITH_PAPERWORK = {
-  parking: { include: { listing: { select: { title: true, services: true } } } },
+  parking: { include: { listing: { select: { title: true, services: true, airport: { select: { code: true } } } } } },
   operator: { select: { name: true } },
   contract: { include: { template: true } },
   inspections: { include: { photos: { orderBy: { takenAt: 'asc' as const } } } },
@@ -190,6 +192,7 @@ export class PaperworkService {
       paidOnline: r.paymentStatus === 'paid',
       travel: travelLine({ departureFlight: r.departureFlight, returnFlight: r.returnFlight, train: trainOf(r.notes) }) || null,
       mileageKm: r.inspections.find(i => i.kind === 'dropoff' && i.author === 'staff')?.mileageKm ?? null,
+      valet: r.handover === 'valet' ? { meetingPoint: valetMeetingPointOf(r.parking, r.parking.listing?.airport.code ?? null) } : null,
     };
   }
 
@@ -304,7 +307,7 @@ export class PaperworkService {
           )
         : null;
     const traveller = viewer === 'traveller';
-    const current = r.contract ? null : await this.templates.current(r.operatorId);
+    const current = r.contract ? null : await this.templates.current(r.operatorId, r.handover);
     return {
       reservationId: traveller ? undefined : r.id,
       status: r.status,
@@ -394,11 +397,15 @@ export class PaperworkService {
     proof: { method: 'sms_code' | 'handwritten'; phoneMasked: string | null; strokes: number[][][] | null },
   ) {
     // The parking's own PDF (26/10/2026, choice A): what the traveller read is what is signed, bit for bit.
-    const template = await this.templates.current(r.operatorId);
+    const template = await this.templates.current(r.operatorId, r.handover);
     const original = template ? await this.templates.bytesOf(template) : null;
     const doc = this.documentToSign(r, template);
     const text = contractText(doc);
-    const version = template ? templateVersion(template.version) : CONTRACT_VERSION;
+    const version = template
+      ? templateVersion(template.version, template.handover)
+      : r.handover === 'valet'
+        ? VALET_CONTRACT_VERSION
+        : CONTRACT_VERSION;
     const signedAt = new Date();
     const device = actor ? 'staff_device' : 'traveller_app';
     const strokesHash = proof.strokes ? sha256(JSON.stringify(proof.strokes)) : '';

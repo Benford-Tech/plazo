@@ -7,7 +7,11 @@ import { useConfirm } from "@/components/ui/confirm-context";
 import { adminApi, ApiError } from "@/lib/api";
 import { contractDate, fileSize, savePdf } from "@/lib/contract";
 import { contractTemplateFr as t, describeError } from "@/lib/fr";
-import type { ContractTemplate, ContractTemplates } from "@/lib/types";
+import type {
+  ContractHandover,
+  ContractTemplate,
+  ContractTemplates,
+} from "@/lib/types";
 
 const ghostButton =
   "min-h-10 whitespace-nowrap rounded-full border border-lime-deep px-3 text-sm font-semibold text-lime-deep hover:bg-accent disabled:opacity-50";
@@ -25,16 +29,27 @@ export function ContractTemplateCard() {
   const input = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
+  // Tabs « Navette · Voiturier » (10/12/2026, « il y a un contrat différent pour le service voiturier »).
+  const [handover, setHandover] = useState<ContractHandover>("shuttle");
   const query = useQuery({
-    queryKey: ["contract-template"],
-    queryFn: adminApi.getContractTemplate,
+    queryKey: ["contract-template", handover],
+    queryFn: () => adminApi.getContractTemplate(handover),
   });
   const settle = (data: ContractTemplates) =>
-    queryClient.setQueryData(["contract-template"], data);
+    queryClient.setQueryData(["contract-template", handover], data);
+  const switchTo = (next: ContractHandover) => {
+    setHandover(next);
+    setTitle("");
+    setFileError(null);
+  };
 
   const upload = useMutation({
     mutationFn: (file: File) =>
-      adminApi.uploadContractTemplate(file, title.trim() || undefined),
+      adminApi.uploadContractTemplate(
+        file,
+        title.trim() || undefined,
+        handover,
+      ),
     onSuccess: (data) => {
       settle(data);
       setTitle("");
@@ -49,7 +64,7 @@ export function ContractTemplateCard() {
     },
   });
   const revert = useMutation({
-    mutationFn: adminApi.revertContractTemplate,
+    mutationFn: () => adminApi.revertContractTemplate(handover),
     onSuccess: (data) => {
       settle(data);
       toast.success(t.reverted);
@@ -79,6 +94,30 @@ export function ContractTemplateCard() {
         <div>
           <h2 className="text-lg font-semibold">{t.title}</h2>
           <p className="text-sm text-muted-foreground">{t.intro}</p>
+        </div>
+        <div
+          role="tablist"
+          aria-label={t.servicesLabel}
+          className="flex gap-1 border-b border-panel-line"
+          data-testid="contract-tabs"
+        >
+          {(["shuttle", "valet"] as const).map((h) => (
+            <button
+              key={h}
+              type="button"
+              role="tab"
+              aria-selected={handover === h}
+              data-testid={`contract-tab-${h}`}
+              onClick={() => switchTo(h)}
+              className={
+                handover === h
+                  ? "-mb-px min-h-10 border-b-2 border-lime-deep px-3 text-sm font-semibold text-lime-deep"
+                  : "-mb-px min-h-10 border-b-2 border-transparent px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              }
+            >
+              {t.services[h]}
+            </button>
+          ))}
         </div>
         {query.isError && (
           <p className="text-sm text-destructive">{t.loadError}</p>
@@ -119,7 +158,7 @@ export function ContractTemplateCard() {
                 </p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Link
-                    to={`/parking/contrat/${current.id}/champs`}
+                    to={`/parking/contrat/${current.id}/champs${handover === "valet" ? "?service=valet" : ""}`}
                     className={`${primaryButton} inline-flex items-center`}
                     data-testid="contract-place-fields"
                   >
@@ -166,10 +205,16 @@ export function ContractTemplateCard() {
                   <span className="rounded-full bg-panel-2 px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
                     {t.inForce}
                   </span>
-                  <span className="font-semibold">{t.plazoTemplate}</span>
+                  <span className="font-semibold">
+                    {handover === "valet"
+                      ? t.plazoValetTemplate
+                      : t.plazoTemplate}
+                  </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {t.plazoTemplateHint}
+                  {handover === "valet"
+                    ? t.plazoValetTemplateHint
+                    : t.plazoTemplateHint}
                 </p>
                 {data.plazoSignedCount > 0 && (
                   <p className="text-sm text-muted-foreground">
@@ -185,7 +230,11 @@ export function ContractTemplateCard() {
                       value={title}
                       maxLength={120}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder={t.titlePlaceholder}
+                      placeholder={
+                        handover === "valet"
+                          ? t.valetTitlePlaceholder
+                          : t.titlePlaceholder
+                      }
                       className="h-10 rounded-[10px] border border-border bg-background px-3 text-base outline-none focus-visible:border-lime-deep"
                     />
                   </label>

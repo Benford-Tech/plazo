@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { adminApi, ApiError } from "@/lib/api";
 import { contractFieldsFr as t, describeError } from "@/lib/fr";
 import { loadPdf, type LoadedPdf } from "@/lib/pdf-render";
-import type { ContractField, ContractFieldKey } from "@/lib/types";
+import type { ContractField, ContractFieldKey, ContractHandover } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const KEYS: ContractFieldKey[] = [
@@ -46,8 +46,13 @@ const round = (v: number) => Math.round(v * 10000) / 10000;
  */
 export default function ContractFieldsPage() {
   const { templateId = "" } = useParams();
+  // The valet contract (10/12/2026) is placed from its tab: « ?service=valet ».
+  const handover: ContractHandover = useSearchParams()[0].get("service") === "valet" ? "valet" : "shuttle";
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["contract-template"], queryFn: adminApi.getContractTemplate });
+  const query = useQuery({
+    queryKey: ["contract-template", handover],
+    queryFn: () => adminApi.getContractTemplate(handover),
+  });
   const template = query.data?.current?.id === templateId ? query.data.current : null;
 
   const [pdf, setPdf] = useState<LoadedPdf | null>(null);
@@ -110,7 +115,7 @@ export default function ContractFieldsPage() {
   const save = useMutation({
     mutationFn: () => adminApi.setContractFields(templateId, fields),
     onSuccess: (data) => {
-      queryClient.setQueryData(["contract-template"], data);
+      queryClient.setQueryData(["contract-template", handover], data);
       setDirty(false);
       toast.success(t.saved);
     },

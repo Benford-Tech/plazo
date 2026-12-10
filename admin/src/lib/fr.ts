@@ -6452,6 +6452,11 @@ export const contractTemplateFr = {
     "Le contrat que vos clients signent au comptoir, le jour du dépôt (code SMS ou signature à la main). Déposez le vôtre en PDF : chaque signature garde ce PDF tel quel, plus une page « Réservation et signature » avec les données du client et la preuve.",
   plazoTemplate: `Modèle ${PRODUCT.name}`,
   plazoTemplateHint: `Sans PDF, vos clients signent le modèle ${PRODUCT.name} (objet, clés, état des lieux, dommages, objets personnels, annulation, données, signature).`,
+  servicesLabel: "Service",
+  services: { shuttle: "Navette", valet: "Voiturier" } as Record<"shuttle" | "valet", string>,
+  plazoValetTemplate: `Modèle ${PRODUCT.name} voiturier`,
+  plazoValetTemplateHint: `Les réservations voiturier signent ce contrat. Sans PDF, elles signent le modèle ${PRODUCT.name} voiturier (prise en charge et restitution au point de rendez-vous, clés confiées au voiturier, état des lieux à la remise des clés, dommages, objets personnels, annulation, données, signature).`,
+  valetTitlePlaceholder: "Contrat voiturier",
   inForce: "En vigueur",
   current: (title: string, v: number) => `${title} · version ${v}`,
   fileLine: (

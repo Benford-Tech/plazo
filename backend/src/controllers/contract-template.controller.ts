@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { Container } from 'typedi';
 import { RequestWithStaffSession } from '@/middlewares/staff-auth.middleware';
-import { ContractFile, ContractTemplateService } from '@/services/contract-template.service';
+import { ContractFile, ContractTemplateService, readHandover } from '@/services/contract-template.service';
 import catchAsync from '@/utils/catchAsync';
 
 const param = (req: Request, name: string) => req.params[name] as string;
@@ -33,17 +33,19 @@ export class ContractTemplateController {
 
   /** GET /internal/contract-template */
   public mine = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
-    res.json(await this.templates.forOperator(req.staff.operatorId));
+    res.json(await this.templates.forOperator(req.staff.operatorId, readHandover(req.query.handover)));
   });
 
   /** POST /internal/contract-template?fileName=&title= (the PDF's bytes as the body) */
   public upload = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
-    res.status(201).json(await this.templates.upload(req.staff, req.body, { fileName: req.query.fileName, title: req.query.title }));
+    res
+      .status(201)
+      .json(await this.templates.upload(req.staff, req.body, { fileName: req.query.fileName, title: req.query.title, handover: req.query.handover }));
   });
 
   /** POST /internal/contract-template/revert */
   public revert = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
-    res.json(await this.templates.revert(req.staff));
+    res.json(await this.templates.revert(req.staff, req.query.handover ?? req.body?.handover));
   });
 
   /** GET /internal/contract-template/:templateId/file */

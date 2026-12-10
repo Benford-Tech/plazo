@@ -155,6 +155,7 @@ import type {
   BookingPaperwork,
   InspectionKind,
   ContractField,
+  ContractHandover,
   ContractTemplates,
   SignedContractFileKind,
   SignedContractsPage,
@@ -1291,21 +1292,29 @@ export const adminApi = {
       `/internal/platform/operators/${operatorId}/contracts/${contractId}/file?kind=${kind}`,
     ),
   // The parking's own contract and the signed contracts (26/10/2026, choice A + R-A).
-  getContractTemplate: () =>
-    apiRequest<ContractTemplates>("/internal/contract-template"),
-  uploadContractTemplate: (file: File, title?: string) =>
+  // 10/12/2026: the valet contract is its own (`handover=valet`); the shuttle one keeps the plain address.
+  getContractTemplate: (handover: ContractHandover = "shuttle") =>
     apiRequest<ContractTemplates>(
-      `/internal/contract-template?${new URLSearchParams({ fileName: file.name, ...(title ? { title } : {}) })}`,
+      `/internal/contract-template${handover === "valet" ? "?handover=valet" : ""}`,
+    ),
+  uploadContractTemplate: (
+    file: File,
+    title?: string,
+    handover: ContractHandover = "shuttle",
+  ) =>
+    apiRequest<ContractTemplates>(
+      `/internal/contract-template?${new URLSearchParams({ fileName: file.name, ...(title ? { title } : {}), ...(handover === "valet" ? { handover } : {}) })}`,
       {
         method: "POST",
         body: file,
         headers: { "Content-Type": "application/pdf" },
       },
     ),
-  revertContractTemplate: () =>
-    apiRequest<ContractTemplates>("/internal/contract-template/revert", {
-      method: "POST",
-    }),
+  revertContractTemplate: (handover: ContractHandover = "shuttle") =>
+    apiRequest<ContractTemplates>(
+      `/internal/contract-template/revert${handover === "valet" ? "?handover=valet" : ""}`,
+      { method: "POST" },
+    ),
   contractTemplateFile: (templateId: string) =>
     apiFile(`/internal/contract-template/${templateId}/file`),
   // 30/10/2026: where each piece of information is stamped on the parking's PDF, and its preview with example values.
