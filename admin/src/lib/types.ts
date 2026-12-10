@@ -2364,6 +2364,7 @@ export interface ContractTemplate {
 export type ContractFieldKey =
   | "customer_name"
   | "phone"
+  | "email"
   | "plate"
   | "vehicle"
   | "arrival_at"
