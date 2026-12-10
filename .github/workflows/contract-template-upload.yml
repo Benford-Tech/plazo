@@ -1,0 +1,61 @@
+name: Contrat de stationnement d'un loueur (dépôt)
+
+# 10/12/2026: uploads a new version of a parking's contract and places its pre-filled fields, as the platform admin
+# through « Ouvrir son espace » (.github/scripts/contract_template_upload.py). Preview by default.
+on:
+  workflow_dispatch:
+    inputs:
+      loueur:
+        description: "Nom du loueur (ou une partie)"
+        type: string
+        required: true
+      pdf_gz_b64:
+        description: "Le PDF : gzip -c f.pdf | base64 -w0"
+        type: string
+        required: false
+      titre:
+        description: "Titre du contrat"
+        type: string
+        required: false
+      fichier:
+        description: "Nom du fichier"
+        type: string
+        required: false
+      champs:
+        description: "Champs pré-remplis (JSON)"
+        type: string
+        required: false
+      appliquer:
+        description: "Déposer le PDF (sinon aperçu)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Déposer le contrat
+        env:
+          PLAZO_ADMIN_EMAIL: ${{ secrets.PLAZO_ADMIN_EMAIL }}
+          PLAZO_ADMIN_PASSWORD: ${{ secrets.PLAZO_ADMIN_PASSWORD }}
+          OPERATOR: ${{ inputs.loueur }}
+          PDF_GZ_B64: ${{ inputs.pdf_gz_b64 }}
+          TITLE: ${{ inputs.titre }}
+          FILE_NAME: ${{ inputs.fichier }}
+          FIELDS: ${{ inputs.champs }}
+          APPLY: ${{ inputs.appliquer }}
+        run: python3 .github/scripts/contract_template_upload.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contrat
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 1
