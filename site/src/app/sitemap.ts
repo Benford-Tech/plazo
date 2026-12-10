@@ -67,19 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   // Parking pages and parking sites are listed in French only (03/12/2026): their texts are not translated.
-  // The parkings' own sites (25/11/2026): those without their own domain live under /s/<slug>.
-  try {
-    const { sites } = await api.onlineSites();
-    for (const site of sites.filter(s => !s.domain)) {
-      const lastModified = site.updatedAt;
-      entries.push({ url: `${base}/s/${site.slug}`, lastModified, changeFrequency: "weekly", priority: 0.6 });
-      for (const page of site.pages) {
-        entries.push({ url: `${base}/s/${site.slug}/${page}`, lastModified, changeFrequency: "monthly", priority: 0.5 });
-      }
-    }
-  } catch {
-    // API unavailable: the rest is still worth serving.
-  }
+  // The parkings' own sites under /s/<slug> are out of the index (10/12/2026): Google is sent to their Plazo listing instead.
   // The blog (26/11/2026): its index and each published article, in French only.
   try {
     const { articles } = await api.blog();

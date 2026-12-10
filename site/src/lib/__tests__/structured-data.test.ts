@@ -189,7 +189,7 @@ describe("sitemap", () => {
     expect((await sitemap()).map(entry => entry.url)).toEqual([`${BASE}/`, ...pro, ...guides]);
   });
 
-  it("lists the parkings' sites online, and on a parking's own domain only its site (25/11/2026)", async () => {
+  it("leaves the parkings' sites on plazo.fr out (10/12/2026), and on a parking's own domain lists only its site (25/11/2026)", async () => {
     airportMock.mockResolvedValue({ airport, listings: [] });
     sitesMock.mockResolvedValue({
       sites: [
@@ -199,8 +199,7 @@ describe("sitemap", () => {
     });
     const { default: sitemap } = await import("@/app/sitemap");
     const urls = (await sitemap()).map(entry => entry.url);
-    expect(urls).toEqual(expect.arrayContaining([`${BASE}/s/cedres`, `${BASE}/s/cedres/aeroport`, `${BASE}/s/cedres/questions`]));
-    expect(urls.some(u => u.includes("/s/pins"))).toBe(false);
+    expect(urls.some(u => u.includes("/s/"))).toBe(false);
     host = "www.parking-des-pins.fr";
     expect((await sitemap()).map(entry => entry.url)).toEqual(["https://www.parking-des-pins.fr/", "https://www.parking-des-pins.fr/tarifs"]);
   });
