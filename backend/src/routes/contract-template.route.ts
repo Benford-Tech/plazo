@@ -29,7 +29,7 @@ import { RefuseInDemo, StaffAuthMiddleware } from '@/middlewares/staff-auth.midd
  * /internal/contract-template/{templateId}/fields:
  *   put:
  *     summary: "Where each piece of information is stamped on the version in force (30/10/2026): { fields: [{ key, page, x, y, w, h, size? }] }, fractions of the page from its top left"
- *     description: keys customer_name · phone · plate · vehicle · arrival_at · return_at · price · reference · return_flight · signed_on · signature; 400 validation_failed (fields invalid · too_many · invalid_key · invalid_page · invalid_box · invalid_size), 409 template_retired.
+ *     description: keys customer_name · phone · email · plate · vehicle · arrival_at · return_at · price · reference · return_flight · signed_on · signature; 400 validation_failed (fields invalid · too_many · invalid_key · invalid_page · invalid_box · invalid_size), 409 template_retired.
  * /internal/contract-template/{templateId}/preview:
  *   post:
  *     summary: The PDF stamped with example values and the fields sent ({ fields }), application/pdf

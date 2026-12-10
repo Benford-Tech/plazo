@@ -6386,6 +6386,7 @@ export const contractFieldsFr = {
   keys: {
     customer_name: "Nom du client",
     phone: "Téléphone",
+    email: "E-mail du client",
     plate: "Immatriculation",
     vehicle: "Véhicule",
     arrival_at: "Date et heure de dépôt",
@@ -6402,6 +6403,7 @@ export const contractFieldsFr = {
   samples: {
     customer_name: "Claire Martin",
     phone: "06 12 34 56 78",
+    email: "claire.martin@example.com",
     plate: "GH-456-JK",
     vehicle: "Renault Zoé blanche",
     arrival_at: "12/11/2026 08:00",

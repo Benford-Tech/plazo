@@ -12,6 +12,8 @@ import { pdfSafe } from './partner-contract';
 export const CONTRACT_FIELD_KEYS = [
   'customer_name',
   'phone',
+  // 10/12/2026 (« il manque l'email du client », contrat d'Aéroport Parking Lyon).
+  'email',
   'plate',
   'vehicle',
   'arrival_at',
@@ -87,6 +89,7 @@ export function fieldsOf(raw: unknown): ContractField[] {
 export interface FieldFacts {
   customerName: string;
   phone: string;
+  email: string | null;
   plate: string;
   vehicle: string | null;
   /** Local to the parking, "2026-11-12T06:30". */
@@ -131,6 +134,7 @@ export function fieldValues(f: FieldFacts): Record<Exclude<ContractFieldKey, 'si
   return {
     customer_name: f.customerName,
     phone: f.phone,
+    email: f.email ?? '',
     plate: f.plate,
     vehicle: f.vehicle ?? '',
     arrival_at: frenchDate(f.arrivalAt),
@@ -229,6 +233,7 @@ export async function prefilledPdf(
 export const SAMPLE_FACTS: FieldFacts = {
   customerName: 'Claire Martin',
   phone: '06 12 34 56 78',
+  email: 'claire.martin@example.com',
   plate: 'GH-456-JK',
   vehicle: 'Renault Zoé blanche',
   arrivalAt: '2026-11-12T08:00',
@@ -247,6 +252,7 @@ export function bookingFieldFacts(
   r: {
     customerName: string;
     customerPhone: string;
+    customerEmail?: string | null;
     plate: string;
     vehicleModel: string | null;
     vehicleColour: string | null;
@@ -266,6 +272,7 @@ export function bookingFieldFacts(
   return {
     customerName: r.customerName,
     phone: r.customerPhone,
+    email: r.customerEmail ?? null,
     plate: r.plate,
     vehicle: [r.vehicleModel, r.vehicleColour].filter(Boolean).join(' ') || null,
     arrivalAt: local(r.arrivalAt),

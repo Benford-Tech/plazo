@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 const KEYS: ContractFieldKey[] = [
   "customer_name",
   "phone",
+  "email",
   "plate",
   "vehicle",
   "arrival_at",

@@ -86,6 +86,7 @@ describe('le contrat pré-rempli (domaine)', () => {
     const booking = {
       customerName: 'Léa Roux',
       customerPhone: '0612345678',
+      customerEmail: 'lea.roux@example.com',
       plate: 'AB-123-CD',
       vehicleModel: null,
       vehicleColour: null,
@@ -102,10 +103,13 @@ describe('le contrat pré-rempli (domaine)', () => {
       ],
     };
     const facts = bookingFieldFacts(booking, d => d.toISOString().slice(0, 16), new Date('2026-11-12T07:00:00Z'));
-    expect(fieldValues(facts)).toMatchObject({ travel: 'TGV 6612', mileage: '120 500 km', departure_flight: '' });
-    expect(fieldValues(bookingFieldFacts({ ...booking, notes: null, inspections: [] }, d => d.toISOString(), new Date()))).toMatchObject({
+    expect(fieldValues(facts)).toMatchObject({ travel: 'TGV 6612', mileage: '120 500 km', departure_flight: '', email: 'lea.roux@example.com' });
+    expect(
+      fieldValues(bookingFieldFacts({ ...booking, customerEmail: null, notes: null, inspections: [] }, d => d.toISOString(), new Date())),
+    ).toMatchObject({
       travel: '',
       mileage: '',
+      email: '',
     });
 
     const original = await samplePdf();
