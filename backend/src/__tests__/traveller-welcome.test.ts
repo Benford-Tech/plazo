@@ -257,7 +257,8 @@ describe('Plateforme › Mails d’accueil (18/11/2026)', () => {
     process.env.PLATFORM_ADMIN_EMAILS = admin.manager.email;
     // A booking the migration marked on 15/11, before the launch: never shown as « already received ».
     await booking(op, {
-      createdAt: new Date('2026-11-10T10:00:00Z'),
+      // Inside the report's 30 days whatever the day the tests run (10/12/2026: a fixed 10/11 fell out of it).
+      createdAt: new Date(Date.now() - 10 * 86400_000),
       welcomeEmailAt: new Date('2026-11-15T09:00:00Z'),
       welcomeEmailOutcome: 'repeat',
       customerEmail: 'old@example.org',
