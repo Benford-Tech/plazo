@@ -7,6 +7,7 @@ example of the pre-filled PDF to out/. Without APPLY=true, only prints the opera
 """
 import base64
 import gzip
+import hashlib
 import json
 import os
 import sys
@@ -52,7 +53,7 @@ def show(view):
         return None
     print(f"En vigueur : « {current['title']} » v{current['version']} · {current['pageCount']} p. · "
           f"{current['signedCount']} signé(s) · déposé le {current['uploadedAt']} · champs : "
-          f"{', '.join(f['key'] for f in current.get('fields') or []) or 'aucun'}")
+          f"{', '.join(f['key'] for f in current.get('fields') or []) or 'aucun'} · empreinte {current['sha256'][:12]}")
     return current
 
 
@@ -80,8 +81,15 @@ def main():
             print("Aperçu seulement (appliquer = false) : rien n'a été déposé.")
             return
         pdf = gzip.decompress(base64.b64decode(os.environ["PDF_GZ_B64"]))
+        print(f"PDF fourni : empreinte {hashlib.sha256(pdf).hexdigest()[:12]}")
+        if before and before.get("sha256") == hashlib.sha256(pdf).hexdigest():
+            print("Ce PDF est déjà la version en vigueur : seuls les champs sont placés.")
+            after = before
+        else:
+            after = None
         query = urllib.parse.urlencode({"fileName": os.environ.get("FILE_NAME", "contrat.pdf"), "title": os.environ.get("TITLE", "")})
-        after = show(call("POST", f"/internal/contract-template?{query}", token=consult, raw=pdf, content_type="application/pdf"))
+        if not after:
+            after = show(call("POST", f"/internal/contract-template?{query}", token=consult, raw=pdf, content_type="application/pdf"))
         fields = json.loads(os.environ.get("FIELDS") or "[]")
         if fields:
             after = show(call("PUT", f"/internal/contract-template/{after['id']}/fields", {"fields": fields}, token=consult))
