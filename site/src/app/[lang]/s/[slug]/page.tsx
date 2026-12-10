@@ -6,7 +6,7 @@ import { LivePreview } from "@/components/parking-site/LivePreview";
 import { ParkingSite } from "@/components/parking-site/ParkingSite";
 import { fr } from "@/lib/fr";
 import { enterLocaleFrom } from "@/lib/i18n/server";
-import { currentLocale, lp } from "@/lib/i18n/runtime";
+import { lp } from "@/lib/i18n/runtime";
 import { parkingFaq } from "@/lib/parking-more";
 import { loadFullNights, loadSite, previewOf, requestHost, type SiteSearch } from "@/lib/parking-site-load";
 import { openGraph, parkingMetaDescription } from "@/lib/seo";
@@ -31,16 +31,18 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const description = parkingMetaDescription(data);
   // On its own domain the site's one address is that domain; plazo.fr/s/<slug> otherwise.
   const path = site.domain ? `https://${site.domain}/` : lp(`/s/${site.slug}`);
+  // The listing is indexed in French only (03/12/2026): its address without a language prefix.
+  const listingPath = `/${data.airport.slug}/${data.parking.slug}`;
   return {
     // The parking's own name, without Plazo's after it.
     title: { absolute: title },
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: site.domain ? path : listingPath },
     // A preview and a demo parking are never offered to search engines.
     ...(site.preview || data.parking.isDemo ? { robots: { index: false, follow: false } } : {}),
-    // 03/12/2026 (SEO): the parking writes its site in French; its pages in the other languages competed with the French
-    // ones in Google. They stay open to visitors, out of the index (not on the parking's own domain, served in the asked language).
-    ...(currentLocale() !== "fr" && !site.domain && !site.preview && !data.parking.isDemo ? { robots: { index: false, follow: true } } : {}),
+    // 10/12/2026 (SEO): until the parking's own domain is active, its site on plazo.fr competed with its Plazo listing on the
+    // same searches. It stays open to visitors, out of the index, and points Google to the listing (French, the indexed language).
+    ...(!site.domain && !site.preview && !data.parking.isDemo ? { robots: { index: false, follow: true } } : {}),
     openGraph: openGraph({ title, description, url: path, ...(data.parking.photos[0] ? { images: [data.parking.photos[0]] } : {}) }),
     // 25/11/2026 (« le favicon prend le logo du client »): the parking's logo in the browser tab.
     ...(site.iconUrl ? { icons: { icon: site.iconUrl, apple: site.iconUrl } } : {}),
