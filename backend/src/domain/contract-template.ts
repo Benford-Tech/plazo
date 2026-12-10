@@ -12,7 +12,8 @@ import { pdfSafe, sha256Hex, wrap } from './partner-contract';
 
 export const DEFAULT_TEMPLATE_TITLE = 'Contrat de stationnement';
 /** The version kept on a signature made on the parking's PDF v3: "pdf-3". */
-export const templateVersion = (version: number) => `pdf-${version}`;
+export const templateVersion = (version: number, handover: 'shuttle' | 'valet' = 'shuttle') =>
+  handover === 'valet' ? `pdf-voiturier-${version}` : `pdf-${version}`;
 
 export interface TemplateFacts {
   id: string;
@@ -34,7 +35,9 @@ export function templateDocument(f: ContractFacts, t: TemplateFacts): ContractDo
     summary: [...base.summary, `Contrat : « ${t.title} », version ${t.version} (${pages}), empreinte SHA-256 ${t.sha256}`],
     clauses: [
       `Contrat. Le client signe le contrat de stationnement du parking « ${t.title} » (version ${t.version}, ${pages}), qu'il a lu en entier avant de signer et dont l'empreinte SHA-256 est ${t.sha256}. Ce contrat s'applique à la réservation ci-dessus.`,
-      `État des lieux. Un état des lieux avec photos est fait au dépôt et au retour, dans l'application du parking. Le client le valide ou fait une réserve. Sans réponse avant son départ en navette, l'état des lieux du dépôt vaut accord.`,
+      f.valet
+        ? `État des lieux. Un état des lieux avec photos est fait à la remise des clés au voiturier et à la restitution, dans l'application du parking. Le client le valide ou fait une réserve. Sans réponse au moment de la remise des clés, l'état des lieux du dépôt vaut accord.`
+        : `État des lieux. Un état des lieux avec photos est fait au dépôt et au retour, dans l'application du parking. Le client le valide ou fait une réserve. Sans réponse avant son départ en navette, l'état des lieux du dépôt vaut accord.`,
       `Signature. Le client signe ce contrat électroniquement, par un code reçu par SMS ou par une signature manuscrite sur l'appareil du parking. Une copie signée lui est envoyée par e-mail.`,
     ],
   };

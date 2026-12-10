@@ -2094,10 +2094,12 @@ model OperatorContractTemplate {
   /// Where each piece of information goes on the PDF (30/10/2026, direction A): [{ key, page, x, y, w, h, size? }].
   fields       Json?
   fieldsSetAt  DateTime?
+  /// The bookings that sign it (10/12/2026): navette, or valet at the terminal; one in force per service.
+  handover     Handover  @default(shuttle)
 
   contracts ReservationContract[]
 
-  @@unique([operatorId, version])
+  @@unique([operatorId, handover, version])
   @@index([operatorId, retiredAt])
   @@map("operator_contract_templates")
 }

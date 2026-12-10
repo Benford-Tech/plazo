@@ -81,6 +81,7 @@ describe("ContractTemplateCard (26/10/2026, choix A « Mon PDF »)", () => {
       expect(api.uploadContractTemplate).toHaveBeenCalledWith(
         file,
         "Contrat des Cèdres",
+        "shuttle",
       ),
     );
     expect(
@@ -145,5 +146,56 @@ describe("ContractTemplateCard (26/10/2026, choix A « Mon PDF »)", () => {
     );
     await waitFor(() => expect(api.revertContractTemplate).toHaveBeenCalled());
     expect(await screen.findByText("Modèle Plazo")).toBeInTheDocument();
+  });
+  it("onglet Voiturier : son propre contrat, déposé et retiré sans toucher à celui de la navette (10/12/2026)", async () => {
+    api.getContractTemplate.mockImplementation(async (handover: string) =>
+      handover === "valet"
+        ? { handover: "valet", current: null, history: [], plazoSignedCount: 2 }
+        : {
+            handover: "shuttle",
+            current: template(),
+            history: [],
+            plazoSignedCount: 0,
+          },
+    );
+    api.uploadContractTemplate.mockResolvedValue({
+      handover: "valet",
+      current: template({ id: "v1", version: 1, title: "Contrat voiturier" }),
+      history: [],
+      plazoSignedCount: 2,
+    });
+    renderCard();
+    expect(
+      await screen.findByText("Contrat des Cèdres · version 2"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("contract-tab-shuttle")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.click(screen.getByTestId("contract-tab-valet"));
+    expect(
+      await screen.findByText("Modèle Plazo voiturier"),
+    ).toBeInTheDocument();
+    expect(api.getContractTemplate).toHaveBeenCalledWith("valet");
+    const file = new File(["%PDF-1.7"], "voiturier.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(screen.getByLabelText("Choisir un PDF"), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(api.uploadContractTemplate).toHaveBeenCalledWith(
+        file,
+        undefined,
+        "valet",
+      ),
+    );
+    expect(
+      await screen.findByText("Contrat voiturier · version 1"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("contract-place-fields")).toHaveAttribute(
+      "href",
+      "/parking/contrat/v1/champs?service=valet",
+    );
   });
 });

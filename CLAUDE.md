@@ -2100,6 +2100,14 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
    (valeur d'exemple, déplacer, agrandir par le coin, retirer, taille du texte), pages ‹ ›, « Enregistrer », « Aperçu avec un
    exemple ». Un PDF sans champs reste servi tel quel ; les rotations de page ne sont pas gérées. Tests `contract-fields.test.ts`,
    `ContractFieldsPage.test.tsx`.
+   **Contrat voiturier (10/12/2026, « il y a un contrat différent pour le service voiturier », choix « Onglets », « Modèle Plazo
+   voiturier »)** : `OperatorContractTemplate.handover` (`shuttle` · `valet`, migration `valet_contract_template` : un contrat en
+   vigueur et des versions numérotées par service) ; une réservation voiturier signe le PDF voiturier du parking (version
+   « pdf-voiturier-N »), sinon le modèle Plazo voiturier (`VALET_CONTRACT_VERSION`, `ContractFacts.valet { meetingPoint }` :
+   prise en charge et restitution au point de rendez-vous du voiturier, clés confiées au voiturier, état des lieux à la remise des
+   clés) ; routes `…/contract-template` avec `?handover=valet` (GET, POST, revert ; 400 `handover` invalid) ; carte « Contrat de
+   stationnement » de Parking › Réglages en onglets « Navette · Voiturier », « Placer les informations » du voiturier par
+   `?service=valet`. Tests `contract-template.test.ts`, `ContractTemplateCard.test.tsx`.
    **Kilométrage et vol ou train (30/10/2026, « sur les documents à signer il manque le kilométrage, le numéro de vol ou train »)** :
    trois clés de plus, `departure_flight` (« Vol aller »), `travel` (« Vol ou train » : « Aller AF 7641 · Retour TO 3627 », un seul vol,
    sinon le train écrit dans les notes par l'import, `trainOf` / `travelLine`) et `mileage` (« Kilométrage au dépôt » : celui de l'état

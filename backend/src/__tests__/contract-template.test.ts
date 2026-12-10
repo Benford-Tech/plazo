@@ -179,7 +179,7 @@ describe('le contrat du parking (API)', () => {
   it('dépose le PDF du parking, le remplace, revient au modèle Plazo ; refuse un fichier qui n’est pas un PDF', async () => {
     const op = await setup();
     const none = await api().get('/api/internal/contract-template').set(auth(op.token));
-    expect(none.body).toEqual({ current: null, history: [], plazoSignedCount: 0 });
+    expect(none.body).toEqual({ handover: 'shuttle', current: null, history: [], plazoSignedCount: 0 });
 
     const bad = await upload(op.token, Buffer.from('bonjour'));
     expect([bad.status, bad.body.fields]).toEqual([400, { file: 'not_a_pdf' }]);
@@ -322,5 +322,49 @@ describe('le contrat du parking (API)', () => {
     expect(s2.status).toBe(200);
     expect(s2.body.contract.files).toEqual({ template: false, signed: false, proof: false });
     expect((await api().get('/api/internal/contract-template').set(auth(op.token))).body.plazoSignedCount).toBe(2);
+  });
+  it('le contrat voiturier : son propre PDF, ses versions ; sans lui, le modèle Plazo voiturier (10/12/2026)', async () => {
+    const op = await setup();
+    const uploadValet = (pdf: Buffer, title = 'Contrat voiturier') =>
+      api()
+        .post(`/api/internal/contract-template?${new URLSearchParams({ fileName: 'voiturier.pdf', title, handover: 'valet' })}`)
+        .set(auth(op.token))
+        .set('Content-Type', 'application/pdf')
+        .send(pdf);
+    await upload(op.token, await samplePdf(2));
+    expect((await api().get('/api/internal/contract-template?handover=nope').set(auth(op.token))).body.fields).toEqual({ handover: 'invalid' });
+
+    // No valet PDF yet: a valet booking signs Plazo's valet template, a shuttle booking the parking's PDF.
+    const valet = await book(op, 'Inès Moreau', 'uv654wx');
+    await prisma.reservation.update({ where: { id: valet.id }, data: { handover: 'valet' } });
+    const plazo = await api().get(`/api/internal/reservations/${valet.id}/paperwork`).set(auth(op.token));
+    expect(plazo.body.contract.template).toBeNull();
+    expect(plazo.body.contract.document.title).toBe('Contrat de stationnement voiturier · Parking LYS');
+    expect(plazo.body.contract.document.summary).toContain('Prise en charge : voiturier, Terminal 1 · dépose-minute');
+    expect(plazo.body.contract.document.clauses[0]).toContain('Le voiturier du loueur prend en charge le véhicule');
+    const signedPlazo = await api().post(`/api/internal/reservations/${valet.id}/contract/sign`).set(auth(op.token)).send({ strokes: STROKES });
+    expect(signedPlazo.body.contract.signed.version).toBe('voiturier-2026-12-10');
+
+    // The valet PDF: numbered on its own, in force for valet bookings only; the shuttle one stays.
+    const v1 = await uploadValet(await samplePdf(3));
+    expect(v1.status).toBe(201);
+    expect(v1.body).toMatchObject({ handover: 'valet', current: { version: 1, handover: 'valet', pageCount: 3 }, plazoSignedCount: 1 });
+    const shuttle = await api().get('/api/internal/contract-template').set(auth(op.token));
+    expect(shuttle.body).toMatchObject({ handover: 'shuttle', current: { version: 1, pageCount: 2 }, plazoSignedCount: 0 });
+
+    const valet2 = await book(op, 'Louis Leroy', 'ef456gh');
+    await prisma.reservation.update({ where: { id: valet2.id }, data: { handover: 'valet' } });
+    const before = await api().get(`/api/internal/reservations/${valet2.id}/paperwork`).set(auth(op.token));
+    expect(before.body.contract.template).toMatchObject({ title: 'Contrat voiturier', version: 1, pageCount: 3 });
+    expect(before.body.contract.document.clauses[1]).toContain('remise des clés au voiturier');
+    const pdf = await api().get(`/api/internal/reservations/${valet2.id}/contract/file?kind=template`).set(auth(op.token)).buffer().parse(binary);
+    expect((await PDFDocument.load(pdf.body)).getPageCount()).toBe(3);
+    const s2 = await api().post(`/api/internal/reservations/${valet2.id}/contract/sign`).set(auth(op.token)).send({ strokes: STROKES });
+    expect(s2.body.contract.signed.version).toBe('pdf-voiturier-1');
+
+    // Back to Plazo's valet template: the shuttle PDF is untouched.
+    const back = await api().post('/api/internal/contract-template/revert?handover=valet').set(auth(op.token));
+    expect(back.body).toMatchObject({ handover: 'valet', current: null });
+    expect((await api().get('/api/internal/contract-template').set(auth(op.token))).body.current).toMatchObject({ version: 1 });
   });
 });

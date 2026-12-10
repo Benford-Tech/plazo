@@ -9,6 +9,8 @@ import { formatEuros, formatLocalLong } from './booking-messages';
 
 /** Version of the template: a signed contract keeps the version and the whole text it was signed with. */
 export const CONTRACT_VERSION = '2026-10-19';
+/** Plazo's valet template (10/12/2026, « il y a un contrat différent pour le service voiturier »). */
+export const VALET_CONTRACT_VERSION = 'voiturier-2026-12-10';
 
 /** One-time codes: 6 digits, valid 10 minutes, 5 tries each; a new code at most every 60 s and 5 per hour per booking. */
 export const CODE_TTL_MS = 10 * 60 * 1000;
@@ -35,6 +37,8 @@ export interface ContractFacts {
   travel?: string | null;
   /** Noted on the drop-off condition report, once typed. */
   mileageKm?: number | null;
+  /** Valet at the terminal (10/12/2026): where the valet takes and gives back the car. Null for a shuttle booking. */
+  valet?: { meetingPoint: string } | null;
 }
 
 export interface ContractDocument {
@@ -59,8 +63,11 @@ export function contractDocument(f: ContractFacts): ContractDocument {
       ? [`Kilométrage au dépôt : ${new Intl.NumberFormat('fr-FR').format(f.mileageKm).replace(/\u202f|\u00a0/g, ' ')} km`]
       : []),
     ...(price ? [`Prix : ${price}`] : []),
-    `Clés : ${f.keysEntrusted ? 'confiées au parking' : 'gardées par le client'}`,
+    ...(f.valet
+      ? [`Prise en charge : voiturier, ${f.valet.meetingPoint}`, `Clés : confiées au voiturier`]
+      : [`Clés : ${f.keysEntrusted ? 'confiées au parking' : 'gardées par le client'}`]),
   ];
+  if (f.valet) return { title: `Contrat de stationnement voiturier · ${f.parkingName}`, summary, clauses: valetClauses(f.valet.meetingPoint) };
   const clauses = [
     `Objet. Le loueur garde le véhicule ci-dessus sur son parking du dépôt au retour et conduit le client et ses passagers entre le parking et l'aéroport en navette, à l'aller comme au retour.`,
     f.keysEntrusted
@@ -74,6 +81,21 @@ export function contractDocument(f: ContractFacts): ContractDocument {
     `Signature. Le client signe ce contrat électroniquement, par un code reçu par SMS ou par une signature manuscrite sur l'appareil du parking. Une copie lui est envoyée par e-mail.`,
   ];
   return { title: `Contrat de stationnement · ${f.parkingName}`, summary, clauses };
+}
+
+/** Plazo's valet clauses: the car is taken and given back at the terminal, driven by the parking's valet. */
+function valetClauses(meetingPoint: string): string[] {
+  return [
+    `Objet. Le voiturier du loueur prend en charge le véhicule ci-dessus au point de rendez-vous (${meetingPoint}), le conduit au parking du loueur, l'y garde jusqu'au retour et le rend au client au même point à son retour.`,
+    `Clés. Le client remet les clés au voiturier. Le loueur ne conduit le véhicule qu'entre le point de rendez-vous et le parking, et ne le déplace sur le parking que pour le ranger. Le véhicule ne sert à aucun autre usage.`,
+    `Rendez-vous. Le client se présente au point de rendez-vous à l'heure prévue pour le dépôt et prévient le parking de tout changement de vol ou d'horaire au retour.`,
+    `État des lieux. Un état des lieux avec photos est fait à la remise des clés au voiturier et à la restitution du véhicule, dans l'application du parking. Le client le valide ou fait une réserve. Sans réponse au moment de la remise des clés, l'état des lieux du dépôt vaut accord.`,
+    `Dommages. Un dommage absent de l'état des lieux du dépôt et constaté à la restitution est signalé par une réserve du client, puis traité par le loueur selon ses conditions et son assurance.`,
+    `Objets personnels. Le client ne laisse pas d'objet de valeur dans le véhicule ; le loueur n'en répond pas.`,
+    `Annulation. Les conditions d'annulation sont celles de la réservation, rappelées dans sa confirmation.`,
+    `Données. Les photos de l'état des lieux sont gardées 90 jours après le retour, 12 mois en cas de réserve, puis effacées.`,
+    `Signature. Le client signe ce contrat électroniquement, par un code reçu par SMS ou par une signature manuscrite sur l'appareil du parking. Une copie lui est envoyée par e-mail.`,
+  ];
 }
 
 /** The exact text signed: title, summary and numbered clauses, one per line. */

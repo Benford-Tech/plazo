@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import httpStatus from 'http-status';
 import { Readable } from 'stream';
 import { Container, Service } from 'typedi';
-import prisma, { OperatorContractTemplate, Prisma, SignatureMethod } from '@/database';
+import prisma, { Handover, OperatorContractTemplate, Prisma, SignatureMethod } from '@/database';
 import { bookingFieldFacts, ContractField, fieldsOf, prefilledPdf, SAMPLE_FACTS, validateFields } from '@/domain/contract-fields';
 import { DEFAULT_TEMPLATE_TITLE, signedFileNames } from '@/domain/contract-template';
 import { checkPdf, cleanFileName, sha256Hex } from '@/domain/partner-contract';
@@ -21,8 +21,16 @@ import { STAFF_VISIBLE } from './reservation.service';
 const notFound = () => new HttpException(httpStatus.NOT_FOUND, 'Not found', 'not_found');
 const unavailable = () => new HttpException(httpStatus.SERVICE_UNAVAILABLE, 'The contract file is unavailable', 'file_unavailable');
 
+/** `?handover=valet` picks the valet contract (10/12/2026); anything else is the shuttle one. */
+export function readHandover(raw: unknown): Handover {
+  if (raw === undefined || raw === null || raw === '' || raw === 'shuttle') return 'shuttle';
+  if (raw === 'valet') return 'valet';
+  throw new ValidationException({ handover: 'invalid' });
+}
+
 export interface TemplateView {
   id: string;
+  handover: Handover;
   version: number;
   title: string;
   fileName: string;
@@ -118,8 +126,8 @@ export class ContractTemplateService {
   // ---- The parking's contract -------------------------------------------------------------------------------------
 
   /** The contract in force, or null when the travellers sign Plazo's template. */
-  public async current(operatorId: string): Promise<OperatorContractTemplate | null> {
-    return prisma.operatorContractTemplate.findFirst({ where: { operatorId, retiredAt: null } });
+  public async current(operatorId: string, handover: Handover = 'shuttle'): Promise<OperatorContractTemplate | null> {
+    return prisma.operatorContractTemplate.findFirst({ where: { operatorId, handover, retiredAt: null } });
   }
 
   private async views(rows: OperatorContractTemplate[]): Promise<TemplateView[]> {
@@ -135,6 +143,7 @@ export class ContractTemplateService {
     const signed = new Map(counts.map(c => [c.templateId, c._count._all]));
     return rows.map(r => ({
       id: r.id,
+      handover: r.handover,
       version: r.version,
       title: r.title,
       fileName: r.fileName,
@@ -151,15 +160,19 @@ export class ContractTemplateService {
   }
 
   /** GET /internal/contract-template: the version in force and the previous ones, the latest first. */
-  public async forOperator(operatorId: string): Promise<{ current: TemplateView | null; history: TemplateView[]; plazoSignedCount: number }> {
-    const rows = await prisma.operatorContractTemplate.findMany({ where: { operatorId }, orderBy: { version: 'desc' } });
+  public async forOperator(
+    operatorId: string,
+    handover: Handover = 'shuttle',
+  ): Promise<{ handover: Handover; current: TemplateView | null; history: TemplateView[]; plazoSignedCount: number }> {
+    const rows = await prisma.operatorContractTemplate.findMany({ where: { operatorId, handover }, orderBy: { version: 'desc' } });
     const views = await this.views(rows);
-    const plazoSignedCount = await prisma.reservationContract.count({ where: { templateId: null, reservation: { operatorId } } });
-    return { current: views.find(v => !v.retiredAt) ?? null, history: views.filter(v => !!v.retiredAt), plazoSignedCount };
+    const plazoSignedCount = await prisma.reservationContract.count({ where: { templateId: null, reservation: { operatorId, handover } } });
+    return { handover, current: views.find(v => !v.retiredAt) ?? null, history: views.filter(v => !!v.retiredAt), plazoSignedCount };
   }
 
   /** POST /internal/contract-template: the PDF's bytes as the body; it replaces the version in force from now on. */
-  public async upload(actor: AuthenticatedStaff, bytes: unknown, meta: { fileName?: unknown; title?: unknown }) {
+  public async upload(actor: AuthenticatedStaff, bytes: unknown, meta: { fileName?: unknown; title?: unknown; handover?: unknown }) {
+    const handover = readHandover(meta.handover);
     const body = Buffer.isBuffer(bytes) ? bytes : Buffer.alloc(0);
     const check = await checkPdf(body);
     if (!check.ok) throw new ValidationException({ file: check.code });
@@ -177,13 +190,14 @@ export class ContractTemplateService {
         await tx.$queryRaw`SELECT id FROM operators WHERE id = ${operatorId} FOR UPDATE`;
         const now = new Date();
         const retired = await tx.operatorContractTemplate.updateMany({
-          where: { operatorId, retiredAt: null },
+          where: { operatorId, handover, retiredAt: null },
           data: { retiredAt: now, retiredById: actor.id },
         });
-        const last = await tx.operatorContractTemplate.aggregate({ where: { operatorId }, _max: { version: true } });
+        const last = await tx.operatorContractTemplate.aggregate({ where: { operatorId, handover }, _max: { version: true } });
         const created = await tx.operatorContractTemplate.create({
           data: {
             operatorId,
+            handover,
             version: (last._max.version ?? 0) + 1,
             title,
             fileName,
@@ -200,7 +214,7 @@ export class ContractTemplateService {
             action: 'contract_template.uploaded',
             entityType: 'contract_template',
             entityId: created.id,
-            details: { version: created.version, sha256, sizeBytes: body.length, pages: check.pages, replaced: retired.count > 0 },
+            details: { handover, version: created.version, sha256, sizeBytes: body.length, pages: check.pages, replaced: retired.count > 0 },
           },
           tx,
         );
@@ -210,20 +224,21 @@ export class ContractTemplateService {
       await this.storage.remove([blobKey]);
       throw error;
     }
-    logger.info(`[Contracts] parking contract v${row.version} uploaded for operator ${operatorId}`);
-    return this.forOperator(operatorId);
+    logger.info(`[Contracts] parking contract ${handover} v${row.version} uploaded for operator ${operatorId}`);
+    return this.forOperator(operatorId, handover);
   }
 
   /** POST /internal/contract-template/revert: back to Plazo's template; the versions stay (signed contracts point to them). */
-  public async revert(actor: AuthenticatedStaff) {
+  public async revert(actor: AuthenticatedStaff, rawHandover?: unknown) {
+    const handover = readHandover(rawHandover);
     const now = new Date();
     const retired = await prisma.operatorContractTemplate.updateMany({
-      where: { operatorId: actor.operatorId, retiredAt: null },
+      where: { operatorId: actor.operatorId, handover, retiredAt: null },
       data: { retiredAt: now, retiredById: actor.id },
     });
     if (!retired.count) throw new HttpException(httpStatus.CONFLICT, 'The travellers already sign the Plazo template', 'no_template');
-    await this.audit.record(actor, { action: 'contract_template.reverted', entityType: 'contract_template' });
-    return this.forOperator(actor.operatorId);
+    await this.audit.record(actor, { action: 'contract_template.reverted', entityType: 'contract_template', details: { handover } });
+    return this.forOperator(actor.operatorId, handover);
   }
 
   /**
@@ -244,9 +259,9 @@ export class ContractTemplateService {
       action: 'contract_template.fields',
       entityType: 'contract_template',
       entityId: row.id,
-      details: { version: row.version, fields: checked.fields.map(f => f.key) },
+      details: { handover: row.handover, version: row.version, fields: checked.fields.map(f => f.key) },
     });
-    return this.forOperator(actor.operatorId);
+    return this.forOperator(actor.operatorId, row.handover);
   }
 
   /** POST /internal/contract-template/:id/preview: the PDF stamped with example values, with the fields being placed. */
@@ -310,7 +325,7 @@ export class ContractTemplateService {
     if (kind === 'template') {
       // The PDF the traveller reads (29/10/2026, « impossible de visualiser le contrat et de le signer »): the one signed,
       // or the one in force until the signature, as the paperwork view says (no contract row exists before it).
-      const template = contract ? contract.template : await this.current(reservation.operatorId);
+      const template = contract ? contract.template : await this.current(reservation.operatorId, reservation.handover);
       if (!template) throw notFound();
       // Pre-filled with the booking (30/10/2026, direction A): the date of signature is the day it was signed, or today.
       const fields = fieldsOf(template.fields);
