@@ -58,6 +58,18 @@ export interface WelcomeReport {
   operators: { id: string; name: string }[];
 }
 
+/**
+ * The bookings that get the welcome email. 12/12/2026 (« elle doit recevoir une invitation même si elle est passée par le
+ * site »): a booking made on plazo.fr gets it too (it had only the confirmation, never the app); a booking made in the app
+ * does not (`acquisitionSource` 'app': the traveller already has it). A Plazo booking awaiting payment is not `upcoming`.
+ */
+export const WELCOME_CHANNELS = {
+  OR: [
+    { channel: { not: 'plazo' as const } },
+    { channel: 'plazo' as const, OR: [{ acquisitionSource: null }, { acquisitionSource: { not: 'app' } }] },
+  ],
+};
+
 export interface WelcomeRunReport {
   sent: number;
   skipped: number;
@@ -82,8 +94,10 @@ export class TravellerWelcomeService {
       where: {
         // 19/11/2026 (« les mails d'invitation ne semblent pas être envoyés »): a mail Brevo refused (its outage of the
         // day) was marked `failed` for good; it is now tried again every hour while the booking is in its window.
-        OR: [{ welcomeEmailAt: null }, { welcomeEmailOutcome: 'failed', welcomeEmailAt: { lt: new Date(now.getTime() - WELCOME_RETRY_MS) } }],
-        channel: { not: 'plazo' },
+        AND: [
+          { OR: [{ welcomeEmailAt: null }, { welcomeEmailOutcome: 'failed', welcomeEmailAt: { lt: new Date(now.getTime() - WELCOME_RETRY_MS) } }] },
+          WELCOME_CHANNELS,
+        ],
         status: 'upcoming',
         // 20/11/2026: an imported file's booking and an Allopark booking get it too, when the traveller's own address is
         // known (an Allopark or robot address is left by travellerEmail in handle: « no_email »).
@@ -232,7 +246,7 @@ export class TravellerWelcomeService {
     const realIds = real.map(o => o.id);
     const ids = operatorId ? realIds.filter(id => id === operatorId) : realIds;
     const rows = await prisma.reservation.findMany({
-      where: { operatorId: { in: ids }, channel: { not: 'plazo' }, createdAt: { gte: from } },
+      where: { operatorId: { in: ids }, createdAt: { gte: from }, ...WELCOME_CHANNELS },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
@@ -316,7 +330,7 @@ export class TravellerWelcomeService {
   public async resend(reservationId: string, now: Date = new Date()): Promise<{ emailSent: boolean }> {
     if (!this.notifications.canSendEmail() || !this.secret()) throw new HttpException(409, 'Email is not configured', 'email_unavailable');
     const r = await prisma.reservation.findFirst({
-      where: { id: reservationId, channel: { not: 'plazo' }, welcomeEmailAt: { not: null } },
+      where: { id: reservationId, welcomeEmailAt: { not: null }, ...WELCOME_CHANNELS },
       select: {
         id: true,
         status: true,
