@@ -101,12 +101,12 @@ describe('le mail', () => {
 });
 
 describe('l’envoi', () => {
-  it('une fois par adresse et par parking, jamais pour Plazo ni pour un dépôt passé', async () => {
+  it('une fois par adresse et par parking, jamais pour un dépôt passé ni une réservation faite dans l’app', async () => {
     const op = await setupOperator('Parking Fictif');
     await withListing(op);
     const first = await booking(op);
     await booking(op, { customerEmail: 'Camille@Example.org' }); // the same traveller again
-    await booking(op, { channel: 'plazo', channelDetail: null, externalReference: null, customerEmail: 'plazo@example.org' });
+    await booking(op, { channel: 'plazo', channelDetail: null, externalReference: null, customerEmail: 'app@example.org', acquisitionSource: 'app' });
     await booking(op, { customerEmail: 'passe@example.org', arrivalAt: new Date(NOW.getTime() - 60_000) });
     await booking(op, { customerEmail: 'robot@allopark.com' });
 
@@ -121,6 +121,38 @@ describe('l’envoi', () => {
 
     // A second pass sends nothing more.
     expect(await service.run(NOW)).toEqual({ sent: 0, skipped: 0, failed: 0 });
+  });
+
+  it('une réservation faite sur plazo.fr reçoit aussi l’invitation, avec la référence Plazo (12/12/2026)', async () => {
+    const op = await setupOperator('Parking Fictif');
+    await withListing(op);
+    const site = await booking(op, {
+      channel: 'plazo',
+      channelDetail: null,
+      externalReference: null,
+      customerEmail: 'site@example.org',
+      acquisitionSource: 'search',
+    });
+    await booking(op, {
+      channel: 'plazo',
+      channelDetail: null,
+      externalReference: null,
+      customerEmail: 'avant@example.org',
+      acquisitionSource: null,
+    });
+    await booking(op, {
+      channel: 'plazo',
+      channelDetail: null,
+      externalReference: null,
+      customerEmail: 'paie@example.org',
+      status: 'pending_payment',
+      holdExpiresAt: new Date(NOW.getTime() + 600_000),
+    });
+
+    expect(await service.run(NOW)).toEqual({ sent: 2, skipped: 0, failed: 0 });
+    const sent = emails();
+    expect(sent.map(m => m.to[0].email).sort()).toEqual(['avant@example.org', 'site@example.org']);
+    expect(sent.find(m => m.to[0].email === 'site@example.org')!.htmlContent).toContain(site.reference);
   });
 
   it('dès que l’e-mail est connu : dépôt dans une heure, réservation d’il y a 5 jours (20/11/2026)', async () => {

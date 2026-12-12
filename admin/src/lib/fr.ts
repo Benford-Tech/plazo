@@ -3808,7 +3808,7 @@ export const fr = {
       operatorLabel: "Parking",
       loadError: "Impossible de lire les mails d'accueil.",
       kpi: {
-        bookings: "Réservations hors Plazo",
+        bookings: "Réservations concernées",
         sent: "Mails envoyés",
         handledNotSent: "Traitées sans envoi",
         notCandidate: "Jamais candidates",
@@ -4702,7 +4702,7 @@ export const fr = {
       welcome: {
         title: "Mail d'accueil aux voyageurs",
         intro:
-          "Envoyé une fois à chaque client qui réserve hors Plazo (comparateur, téléphone, comptoir) pour lui faire installer l'application. Le test prend une réservation d'exemple au nom du parking choisi.",
+          "Envoyé une fois à chaque client qui n'a pas réservé dans l'application (comparateur, téléphone, comptoir, site plazo.fr) pour lui faire installer l'application. Le test prend une réservation d'exemple au nom du parking choisi.",
         parking: "Parking",
         parkingExample: "Parking d'exemple",
         send: "M'envoyer un test",
