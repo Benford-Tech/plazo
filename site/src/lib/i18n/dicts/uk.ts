@@ -1,6 +1,7 @@
 import type { Dict } from "../../fr-dict";
 import { PRODUCT_NAME } from "../../product";
 import type { BookingStatus, CancellationPolicy, Service } from "../../types";
+import type { ParkingSnippetFacts } from "../../types";
 
 const P = PRODUCT_NAME;
 
@@ -45,6 +46,8 @@ export const uk: Dict = {
     parkingTitle: (parking: string, airport: string) => `${parking} · паркінг в аеропорту ${airport}`,
     parkingDescription: (parking: string, airport: string) =>
       `${parking} — паркінг із шатлом до аеропорту ${airport}: тарифи, послуги, як дістатися та онлайн-бронювання.`,
+    parkingSnippet: (p: ParkingSnippetFacts) =>
+      `${p.parking}: ${p.shuttle && p.valet ? "паркінг із безкоштовним шатлом і валетом" : p.shuttle ? "паркінг із безкоштовним шатлом" : p.valet ? "паркінг із валетом" : "паркінг"}${p.minutes ? ` за ${p.minutes} хв від аеропорту ${p.airport}` : ` біля аеропорту ${p.airport}`}. ${p.fromPrice ? `Від ${p.fromPrice} за ${p.fromDays} дн., загальна ціна на ваші дати, онлайн-бронювання.` : "Загальна ціна на ваші дати, онлайн-бронювання."}`,
     bookingTitle: "Завершення бронювання",
     manageTitle: "Моє бронювання",
     notFoundTitle: "Сторінку не знайдено",

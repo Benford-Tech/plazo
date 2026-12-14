@@ -1,5 +1,5 @@
 import { PRODUCT_NAME } from "./product";
-import type { BookingStatus, CancellationPolicy, Service } from "./types";
+import type { BookingStatus, CancellationPolicy, ParkingSnippetFacts, Service } from "./types";
 
 const P = PRODUCT_NAME;
 
@@ -44,6 +44,8 @@ const frBase = {
       `${parking} · parking aéroport ${airport}`,
     parkingDescription: (parking: string, airport: string) =>
       `${parking}, parking avec navette pour l’aéroport de ${airport} : tarifs, services, accès et réservation en ligne.`,
+    parkingSnippet: (p: ParkingSnippetFacts) =>
+      `${p.parking} : ${p.shuttle && p.valet ? "parking avec navette gratuite et voiturier" : p.shuttle ? "parking avec navette gratuite" : p.valet ? "parking avec voiturier" : "parking"}${p.minutes ? ` à ${p.minutes} min de l’aéroport ${p.airport}` : ` près de l’aéroport ${p.airport}`}. ${p.fromPrice ? `Dès ${p.fromPrice} pour ${p.fromDays} jour${p.fromDays === 1 ? "" : "s"}, prix total pour vos dates, réservation en ligne.` : "Prix total pour vos dates, réservation en ligne."}`,
     bookingTitle: "Finaliser la réservation",
     manageTitle: "Ma réservation",
     notFoundTitle: "Page introuvable",
