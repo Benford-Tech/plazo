@@ -1,6 +1,7 @@
 import type { Dict } from "../../fr-dict";
 import { PRODUCT_NAME } from "../../product";
 import type { BookingStatus, CancellationPolicy, Service } from "../../types";
+import type { ParkingSnippetFacts } from "../../types";
 
 const P = PRODUCT_NAME;
 
@@ -42,6 +43,8 @@ export const pt: Dict = {
       `${parking} · estacionamento no aeroporto de ${airport}`,
     parkingDescription: (parking: string, airport: string) =>
       `${parking}, parque com shuttle para o aeroporto de ${airport}: tarifas, serviços, acesso e reserva online.`,
+    parkingSnippet: (p: ParkingSnippetFacts) =>
+      `${p.parking}: ${p.shuttle && p.valet ? "parque com shuttle gratuito e valet" : p.shuttle ? "parque com shuttle gratuito" : p.valet ? "parque com valet" : "parque"}${p.minutes ? ` a ${p.minutes} min do aeroporto de ${p.airport}` : ` perto do aeroporto de ${p.airport}`}. ${p.fromPrice ? `Desde ${p.fromPrice} por ${p.fromDays} dia${p.fromDays === 1 ? "" : "s"}, preço total para as suas datas, reserva online.` : "Preço total para as suas datas, reserva online."}`,
     bookingTitle: "Concluir a reserva",
     manageTitle: "A minha reserva",
     notFoundTitle: "Página não encontrada",

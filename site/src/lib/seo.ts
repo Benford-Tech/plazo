@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { fr } from "./fr";
+import { formatEuros } from "./money";
 import { PRODUCT_NAME } from "./product";
 import type { ParkingResponse } from "./types";
 import { LOCALE_TAGS, LOCALES, localizedPath } from "./i18n/locales";
@@ -30,6 +31,34 @@ const DESCRIPTION_MAX = 160;
 export function parkingMetaDescription({ airport, parking }: Pick<ParkingResponse, "airport" | "parking">): string {
   const text = parking.description?.replace(/\s+/g, " ").trim();
   if (!text) return fr.meta.parkingDescription(parking.title, airport.name);
+  if (text.length <= DESCRIPTION_MAX) return text;
+  const head = text.slice(0, DESCRIPTION_MAX - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > DESCRIPTION_MAX / 2 ? head.slice(0, space) : head).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+/**
+ * SEO (14/12/2026): the meta description of a parking page. Google showed the start of the parking's own presentation,
+ * cut at "Il se trouve au 3 avenue…", for searches about prices and long stays; the snippet now says what those
+ * searches look for, from the parking's real data only: shuttle or valet, the shuttle's minutes, the cheapest package.
+ * The structured data keeps the parking's own text (parkingMetaDescription).
+ */
+export function parkingSearchSnippet({ airport, parking }: Pick<ParkingResponse, "airport" | "parking">): string {
+  const cheapest = [...(parking.pricing?.tiers ?? [])].sort((a, b) => a.priceCents - b.priceCents || a.days - b.days)[0];
+  const shuttle = parking.services.includes("shuttle");
+  const text = fr.meta.parkingSnippet({
+    parking: parking.title,
+    airport: airport.name,
+    shuttle,
+    valet: parking.services.includes("valet"),
+    minutes: shuttle && parking.shuttleMinutes ? parking.shuttleMinutes : null,
+    fromPrice: cheapest ? formatEuros(cheapest.priceCents) : null,
+    fromDays: cheapest?.days ?? null,
+  });
+  return cut(text);
+}
+
+function cut(text: string): string {
   if (text.length <= DESCRIPTION_MAX) return text;
   const head = text.slice(0, DESCRIPTION_MAX - 1);
   const space = head.lastIndexOf(" ");

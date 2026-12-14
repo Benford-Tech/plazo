@@ -1,7 +1,7 @@
 import { GUIDE_TOPICS } from "../guides/topics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatEuros } from "../money";
-import { parkingMetaDescription } from "../seo";
+import { parkingMetaDescription, parkingSearchSnippet } from "../seo";
 import { articleLd, breadcrumbLd, faqLd, jsonLdScript, organizationLd, parkingListLd, parkingLd, postalAddress, websiteLd } from "../structured-data";
 import { COMPANY } from "../product";
 import type { AirportResponse, ParkingResponse } from "../types";
@@ -146,6 +146,19 @@ describe("meta description of a parking page", () => {
     expect(long.length).toBeLessThanOrEqual(160);
     expect(long).toBe(`${"Navette gratuite toutes les dix minutes, ".repeat(3)}Navette gratuite toutes les dix…`);
     expect(parkingMetaDescription(parking({ description: "  " }))).toContain("Parkair, parking avec navette pour l’aéroport de Lyon Saint-Exupéry");
+  });
+});
+
+describe("search snippet of a parking page (14/12/2026)", () => {
+  it("says the services, the shuttle's minutes and the cheapest package, from the parking's data", () => {
+    const text = parkingSearchSnippet(parking({ title: "Parkair", shuttleMinutes: 8 }));
+    expect(text).toBe("Parkair : parking avec navette gratuite à 8 min de l’aéroport Lyon Saint-Exupéry. Dès 15,00\u00a0€ pour 1 jour, prix total pour vos dates, réservation en ligne.");
+    expect(text.length).toBeLessThanOrEqual(160);
+  });
+
+  it("names the valet, and never invents a price", () => {
+    const text = parkingSearchSnippet(parking({ title: "Parkair", services: ["shuttle", "valet"], shuttleMinutes: null, pricing: { tiers: [], extraDayPriceCents: null } }));
+    expect(text).toBe("Parkair : parking avec navette gratuite et voiturier près de l’aéroport Lyon Saint-Exupéry. Prix total pour vos dates, réservation en ligne.");
   });
 });
 

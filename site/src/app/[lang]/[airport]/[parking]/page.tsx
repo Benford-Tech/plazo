@@ -10,7 +10,7 @@ import { Photo } from "@/components/Photo";
 import { api, ApiError } from "@/lib/api";
 import { stayFromParams, stayQuery, todayLocal, validateStay } from "@/lib/dates";
 import { fr, serviceLabel, texts } from "@/lib/fr";
-import { openGraph, parkingMetaDescription } from "@/lib/seo";
+import { openGraph, parkingMetaDescription, parkingSearchSnippet } from "@/lib/seo";
 import { factsLine, perDayLabel, trustTiles } from "@/lib/highlights";
 import { directionsUrl, mapsUrl } from "@/lib/listing";
 import { formatEuros } from "@/lib/money";
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { airport, parking } = await params;
   const data = await loadParking(airport, parking);
   const title = fr.meta.parkingTitle(data.parking.title, data.airport.name);
-  const description = parkingMetaDescription(data);
+  const description = parkingSearchSnippet(data);
   const canonical = `/${data.airport.slug}/${data.parking.slug}`;
   return {
     title,

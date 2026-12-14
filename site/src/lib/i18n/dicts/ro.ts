@@ -1,5 +1,6 @@
 import type { Dict } from "../../fr-dict";
 import type { CancellationPolicy } from "../../types";
+import type { ParkingSnippetFacts } from "../../types";
 import { PRODUCT_NAME } from "../../product";
 
 const P = PRODUCT_NAME;
@@ -45,6 +46,8 @@ export const ro: Dict = {
       `${parking} · parcare aeroport ${airport}`,
     parkingDescription: (parking: string, airport: string) =>
       `${parking}, parcare cu navetă pentru aeroportul ${airport}: tarife, servicii, acces și rezervare online.`,
+    parkingSnippet: (p: ParkingSnippetFacts) =>
+      `${p.parking}: ${p.shuttle && p.valet ? "parcare cu navetă gratuită și valet" : p.shuttle ? "parcare cu navetă gratuită" : p.valet ? "parcare cu valet" : "parcare"}${p.minutes ? ` la ${p.minutes} min de aeroportul ${p.airport}` : ` lângă aeroportul ${p.airport}`}. ${p.fromPrice ? `De la ${p.fromPrice} pentru ${p.fromDays} ${p.fromDays === 1 ? "zi" : "zile"}, preț total pentru datele dvs., rezervare online.` : "Preț total pentru datele dvs., rezervare online."}`,
     bookingTitle: "Finalizați rezervarea",
     manageTitle: "Rezervarea mea",
     notFoundTitle: "Pagină negăsită",

@@ -1,5 +1,6 @@
 import type { Dict } from "../../fr-dict";
 import type { CancellationPolicy } from "../../types";
+import type { ParkingSnippetFacts } from "../../types";
 import { PRODUCT_NAME } from "../../product";
 
 const P = PRODUCT_NAME;
@@ -46,6 +47,8 @@ export const ru: Dict = {
     parkingTitle: (parking: string, airport: string) => `${parking} · парковка в аэропорту ${airport}`,
     parkingDescription: (parking: string, airport: string) =>
       `${parking} — парковка с трансфером в аэропорт ${airport}: тарифы, услуги, как добраться и онлайн-бронирование.`,
+    parkingSnippet: (p: ParkingSnippetFacts) =>
+      `${p.parking}: ${p.shuttle && p.valet ? "парковка с бесплатным трансфером и валетом" : p.shuttle ? "парковка с бесплатным трансфером" : p.valet ? "парковка с валетом" : "парковка"}${p.minutes ? ` в ${p.minutes} мин от аэропорта ${p.airport}` : ` рядом с аэропортом ${p.airport}`}. ${p.fromPrice ? `От ${p.fromPrice} за ${p.fromDays} дн., итоговая цена на ваши даты, онлайн-бронирование.` : "Итоговая цена на ваши даты, онлайн-бронирование."}`,
     bookingTitle: "Оформление бронирования",
     manageTitle: "Моё бронирование",
     notFoundTitle: "Страница не найдена",

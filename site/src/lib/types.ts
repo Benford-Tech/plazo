@@ -546,3 +546,16 @@ export interface ReturnNotice {
   text: string | null;
   at: string;
 }
+
+/** What a parking page tells Google in its snippet (14/12/2026): only the parking's real services and prices. */
+export interface ParkingSnippetFacts {
+  parking: string;
+  airport: string;
+  shuttle: boolean;
+  valet: boolean;
+  /** The shuttle's trip, in minutes, when the parking gave it. */
+  minutes: number | null;
+  /** The cheapest package, already formatted ("34,00 €"), and its days. */
+  fromPrice: string | null;
+  fromDays: number | null;
+}
