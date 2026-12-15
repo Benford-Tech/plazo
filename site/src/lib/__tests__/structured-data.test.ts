@@ -1,7 +1,7 @@
 import { GUIDE_TOPICS } from "../guides/topics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatEuros } from "../money";
-import { parkingMetaDescription, parkingSearchSnippet } from "../seo";
+import { parkingMetaDescription, parkingSearchSnippet, parkingSearchTitle } from "../seo";
 import { articleLd, breadcrumbLd, faqLd, jsonLdScript, organizationLd, parkingListLd, parkingLd, postalAddress, websiteLd } from "../structured-data";
 import { COMPANY } from "../product";
 import type { AirportResponse, ParkingResponse } from "../types";
@@ -159,6 +159,29 @@ describe("search snippet of a parking page (14/12/2026)", () => {
   it("names the valet, and never invents a price", () => {
     const text = parkingSearchSnippet(parking({ title: "Parkair", services: ["shuttle", "valet"], shuttleMinutes: null, pricing: { tiers: [], extraDayPriceCents: null } }));
     expect(text).toBe("Parkair : parking avec navette gratuite et voiturier près de l’aéroport Lyon Saint-Exupéry. Prix total pour vos dates, réservation en ligne.");
+  });
+});
+
+describe("title of a parking page (15/12/2026)", () => {
+  it("says the cheapest package and the shuttle's minutes, from the parking's data", () => {
+    expect(parkingSearchTitle(parking({ title: "Aéroport Parking Lyon", shuttleMinutes: 5 }))).toBe(
+      "Aéroport Parking Lyon : prix dès 15\u00a0€, navette 5 min",
+    );
+  });
+
+  it("keeps the airport's words for a name without « parking », and never invents a fact", () => {
+    expect(parkingSearchTitle(parking({ title: "Parking Parkair", shuttleMinutes: null }))).toBe("Parking Parkair : prix dès 15\u00a0€");
+    // Too long with the airport's words and a fact: the plain title, never a cut one.
+    expect(parkingSearchTitle(parking({ title: "Parkair", shuttleMinutes: 8 }))).toBe("Parkair · parking aéroport Lyon Saint-Exupéry");
+    expect(parkingSearchTitle(parking({ title: "Parkair", shuttleMinutes: null, pricing: { tiers: [], extraDayPriceCents: null } }))).toBe(
+      "Parkair · parking aéroport Lyon Saint-Exupéry",
+    );
+  });
+
+  it("drops the facts that do not fit, the price last", () => {
+    expect(parkingSearchTitle(parking({ title: "Le Grand Parking des Voyageurs", shuttleMinutes: 12 }))).toBe(
+      "Le Grand Parking des Voyageurs : prix dès 15\u00a0€",
+    );
   });
 });
 
