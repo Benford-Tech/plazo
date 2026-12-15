@@ -16,6 +16,7 @@ import { ReturnService } from '@/services/return.service';
 import { ShuttleService } from '@/services/shuttle.service';
 import { SeoService } from '@/services/seo.service';
 import { SmsPhoneService } from '@/services/sms-phone.service';
+import { ReminderFailureService } from '@/services/reminder-failure.service';
 import { SmsService } from '@/services/sms.service';
 import { WhatsappService } from '@/services/whatsapp.service';
 import { PaymentService } from '@/services/payment.service';
@@ -75,6 +76,7 @@ export class CronController {
   public extras = Container.get(ExtraService);
   public whatsapp = Container.get(WhatsappService);
   public smsPhone = Container.get(SmsPhoneService);
+  public reminderFailures = Container.get(ReminderFailureService);
   public seo = Container.get(SeoService);
 
   /** WhatsApp messages not delivered after 5 minutes go by SMS (03/11/2026). Never throws (rides on remind-tomorrow). */
@@ -84,6 +86,16 @@ export class CronController {
       return await this.smsPhone.checkAll();
     } catch (error) {
       logger.error(`[Cron] SMS phone pass failed: ${error instanceof Error ? error.name : 'unknown error'}`);
+      return { error: true };
+    }
+  }
+
+  /** 15/12/2026: the day-before SMS that did not leave, told to the managers once. Never throws. */
+  private async reminderFailurePass(): Promise<Awaited<ReturnType<ReminderFailureService['run']>> | { error: true }> {
+    try {
+      return await this.reminderFailures.run();
+    } catch (error) {
+      logger.error(`[Cron] Day-before SMS failure pass failed: ${error instanceof Error ? error.name : 'unknown error'}`);
       return { error: true };
     }
   }
@@ -255,17 +267,31 @@ export class CronController {
     const valet = await this.valetPass();
     const whatsapp = await this.whatsappPass();
     const phone = await this.phonePass();
+    const reminderFailures = await this.reminderFailurePass();
     const inbound = await this.inboundWatchPass();
     const welcome = await this.welcomePass();
     const invite = await this.invitePass();
     const campaigns = await this.campaignPass();
     const agreements = await this.agreementsPass();
     logger.info(
-      `[Cron] Reminders: ${JSON.stringify(result)}; SMS queue: ${JSON.stringify(sms)}; SMS phone: ${JSON.stringify(phone)}; prospecting: ${JSON.stringify(prospecting)}; morning: ${JSON.stringify(morning)}; services: ${JSON.stringify(extras)}; valet: ${JSON.stringify(valet)}; WhatsApp: ${JSON.stringify(whatsapp)}; inbound: ${JSON.stringify(inbound)}; welcome: ${JSON.stringify(welcome)}; invite: ${JSON.stringify(invite)}; campaigns: ${JSON.stringify(campaigns)}; agreements: ${JSON.stringify(agreements)}`,
+      `[Cron] Reminders: ${JSON.stringify(result)}; SMS queue: ${JSON.stringify(sms)}; SMS phone: ${JSON.stringify(phone)}; day-before SMS failures: ${JSON.stringify(reminderFailures)}; prospecting: ${JSON.stringify(prospecting)}; morning: ${JSON.stringify(morning)}; services: ${JSON.stringify(extras)}; valet: ${JSON.stringify(valet)}; WhatsApp: ${JSON.stringify(whatsapp)}; inbound: ${JSON.stringify(inbound)}; welcome: ${JSON.stringify(welcome)}; invite: ${JSON.stringify(invite)}; campaigns: ${JSON.stringify(campaigns)}; agreements: ${JSON.stringify(agreements)}`,
     );
-    res
-      .status(statusOf(result.sent + result.failed, result.failed))
-      .json({ ...result, sms, prospecting, morning, extras, valet, whatsapp, phone, inbound, welcome, invite, campaigns, agreements });
+    res.status(statusOf(result.sent + result.failed, result.failed)).json({
+      ...result,
+      sms,
+      prospecting,
+      morning,
+      extras,
+      valet,
+      whatsapp,
+      phone,
+      reminderFailures,
+      inbound,
+      welcome,
+      invite,
+      campaigns,
+      agreements,
+    });
   });
 
   /** GET /internal/cron/morning-email: « Mail du matin » due now, for a dedicated job (also run by remind-tomorrow). */

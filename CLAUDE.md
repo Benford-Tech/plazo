@@ -256,6 +256,13 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      compris) : remis → « Remis » ; un destinataire `Failed` sans `Delivered` l'emporte sur `Sent` (`messageState` : le réseau a refusé la
      remise) → abandonné, `lastError` `sms_not_delivered`, compté en échec du mois, jamais renvoyé seul (`markUndelivered`, aussi par le
      webhook `sms:failed`). Test `sms.test.ts`.
+     **Alerte à l'équipe d'un échec (15/12/2026, « alerter l'équipe lors d'une erreur d'envoi de sms de la veille »)** : au passage de
+     15 minutes (`remind-tomorrow` › `reminderFailures`, `ReminderFailureService`), un SMS de la veille qui n'est pas parti pour de bon
+     (refusé par Brevo, ou abandonné par le téléphone du parking : 2 h sans partir, refusé par le réseau ; un SMS encore retenté attend)
+     d'une réservation « Attendu » au dépôt pas encore passé donne un push « SMS de la veille non envoyé » · « C. Martin (dépôt 08:00) :
+     le SMS n'est pas parti. Prévenez-le par téléphone. » (« 3 SMS… · et 2 autres ») aux gérants (audience `team`, cloche comprise ;
+     la fiche pour un seul, sinon `/reservations/sms-veille`, `data.type: 'sms_reminder'`), une fois par SMS (`SmsOutbox.failureAlertedAt`,
+     migration `sms_failure_alert`, 48 h ; `domain/reminder-failure.ts`). Test `reminder-failure.test.ts`.
      **Numéros refusés par l'appli et raison du refus (24/11/2026)** : l'appli SMS refusait de vrais mobiles français (« 07 2x »,
      « invalid phone number ») ; Plazo ayant déjà contrôlé le numéro (`smsRecipient`), l'envoi demande `POST /messages?skipPhoneValidation=true`
      (`SmsGatewayClient`) ; un refus de la passerelle est journalisé avec sa raison (200 caractères, toute suite de 4 chiffres ou plus
