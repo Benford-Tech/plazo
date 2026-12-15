@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { fr } from "./fr";
-import { formatEuros } from "./money";
+import { formatEuros, formatShortEuros } from "./money";
 import { PRODUCT_NAME } from "./product";
 import type { ParkingResponse } from "./types";
 import { LOCALE_TAGS, LOCALES, localizedPath } from "./i18n/locales";
-import { currentTag, lp } from "./i18n/runtime";
+import { currentLocale, currentTag, lp } from "./i18n/runtime";
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
@@ -56,6 +56,30 @@ export function parkingSearchSnippet({ airport, parking }: Pick<ParkingResponse,
     fromDays: cheapest?.days ?? null,
   });
   return cut(text);
+}
+
+/** Longest page title Google shows whole, " · Plazo" included (the layout adds it). */
+const TITLE_MAX = 60;
+
+/**
+ * SEO (15/12/2026): the title of a parking page. The searches that reach it ask for a price ("prix parking aeroport lyon",
+ * 607 views in 30 days, "tarif…"), so the French title says the cheapest package and the shuttle's minutes, from the
+ * parking's real data only; a name without "parking" keeps the airport's words. Other languages are not indexed and keep
+ * their plain title.
+ */
+export function parkingSearchTitle({ airport, parking }: Pick<ParkingResponse, "airport" | "parking">): string {
+  const plain = fr.meta.parkingTitle(parking.title, airport.name);
+  if (currentLocale() !== "fr") return plain;
+  const cheapest = [...(parking.pricing?.tiers ?? [])].sort((a, b) => a.priceCents - b.priceCents || a.days - b.days)[0];
+  const minutes = parking.services.includes("shuttle") && parking.shuttleMinutes ? parking.shuttleMinutes : null;
+  const facts = [cheapest ? `prix dès ${formatShortEuros(cheapest.priceCents)}` : null, minutes ? `navette ${minutes} min` : null].filter(Boolean);
+  if (facts.length === 0) return plain;
+  const room = TITLE_MAX - ` · ${PRODUCT_NAME}`.length;
+  const named = /parking/i.test(parking.title) ? parking.title : plain;
+  for (const candidate of [`${named} : ${facts.join(", ")}`, `${named} : ${facts[0]}`]) {
+    if (candidate.length <= room) return candidate;
+  }
+  return plain;
 }
 
 function cut(text: string): string {
