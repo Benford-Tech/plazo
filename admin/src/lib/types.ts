@@ -1842,6 +1842,8 @@ export interface ReminderRow {
   delivery?: ReminderDelivery | null;
   /** 15/11/2026: a « Voiturier au terminal » booking. */
   valet?: boolean;
+  /** 15/12/2026: failed or not delivered, and it can leave again by hand now. */
+  canResend?: boolean;
 }
 export interface ReminderEvening {
   date: string;
@@ -1858,6 +1860,8 @@ export interface ReminderEvening {
     waiting: number;
     failed: number;
     withoutSms: number;
+    /** 15/12/2026: « Renvoyer les N non remis » (absent from older APIs). */
+    resendable?: number;
     /** 11/11/2026: of the sent ones, confirmed delivered and those nobody confirmed (absent from older APIs). */
     confirmed?: number;
     unconfirmed?: number;

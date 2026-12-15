@@ -215,6 +215,7 @@ describe('le SMS de la veille dans l’espace pro', () => {
       sent: 0,
       waiting: 0,
       failed: 0,
+      resendable: 0,
       withoutSms: 1,
       confirmed: 0,
       unconfirmed: 0,
@@ -655,5 +656,61 @@ describe('le SMS de la veille d’une réservation donnée (30/10/2026)', () => 
     expect([refused.status, refused.body.code]).toEqual([409, 'reminder_no_channel']);
     const driver = await addStaff(op.token, 'driver');
     expect((await api().post(`/api/internal/reservations/${r.id}/reminder/send`).set(auth(driver.token))).status).toBe(403);
+  });
+});
+
+describe('renvoyer un SMS de la veille non remis (15/12/2026)', () => {
+  it('« Renvoyer » sur chaque ligne non remise et « Renvoyer les N non remis » pour la soirée', async () => {
+    const op = await setupOperator();
+    await useBrevoSms(op.operator.id);
+    const reminders = Container.get(ReminderService);
+    const actor = await prisma.staff.findUniqueOrThrow({ where: { id: op.manager.id } });
+    const staff = { ...actor, operatorName: op.operator.name };
+    const sentAt = at('2027-06-15T18:00');
+    const failed = await booking(op, '2027-06-16T08:30', { createdAt: at('2027-06-01T10:00') });
+    const undelivered = await booking(op, '2027-06-16T09:00', { createdAt: at('2027-06-01T10:00'), name: 'Jean Test' });
+    const delivered = await booking(op, '2027-06-16T10:00', { createdAt: at('2027-06-01T10:00'), name: 'Anne Essai' });
+    for (const [r, status, lastError] of [
+      [failed, 'abandoned', 'sms_gateway_error'],
+      [undelivered, 'abandoned', 'sms_not_delivered'],
+      [delivered, 'delivered', null],
+    ] as const) {
+      await prisma.reservation.update({ where: { id: r.id }, data: { reminderSentAt: sentAt } });
+      await prisma.smsOutbox.create({
+        data: {
+          operatorId: op.operator.id,
+          reservationId: r.id,
+          kind: 'booking_reminder',
+          to: '+33612345678',
+          bodyHash: 'x',
+          provider: 'brevo',
+          status,
+          lastError,
+          createdAt: sentAt,
+        },
+      });
+    }
+
+    const board = await reminders.board(staff, op.parking.id, '2027-06-15', at('2027-06-15T20:30'));
+    const byRef = new Map(board.evening.rows.map(row => [row.reservationId, row]));
+    expect(byRef.get(failed.id)).toMatchObject({ status: 'failed', canResend: true });
+    expect(byRef.get(undelivered.id)).toMatchObject({ status: 'failed', canResend: true });
+    expect(byRef.get(delivered.id)).toMatchObject({ status: 'sent', canResend: false });
+    expect(board.evening.counts.resendable).toBe(2);
+
+    // By the API: the evening's undelivered ones, the SMS alone, once (the 10-minute guard stops a second click).
+    const url = `/api/internal/parkings/${op.parking.id}/reminders/evenings/2027-06-15/resend`;
+    const before = smsSent().filter(s => s.tag === 'booking_reminder').length;
+    const after = await reminders.resendFailed(staff, op.parking.id, '2027-06-15', at('2027-06-15T20:30'));
+    expect(smsSent().filter(s => s.tag === 'booking_reminder').length - before).toBe(2);
+    expect(after.evening.counts.resendable).toBe(0);
+    await reminders.resendFailed(staff, op.parking.id, '2027-06-15', at('2027-06-15T20:31'));
+    expect(smsSent().filter(s => s.tag === 'booking_reminder').length - before).toBe(2);
+    const logs = await prisma.auditLog.findMany({ where: { action: 'sms.reminder_sent' } });
+    expect(logs.map(l => l.entityId).sort()).toEqual([failed.id, undelivered.id].sort());
+
+    const driver = await addStaff(op.token, 'driver');
+    expect((await api().post(url).set(auth(driver.token))).status).toBe(403);
+    expect((await api().post(url).set(auth(op.token))).status).toBe(200);
   });
 });

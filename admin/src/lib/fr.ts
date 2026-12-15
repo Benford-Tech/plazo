@@ -6056,6 +6056,11 @@ export const remindersFr = {
     exclude: "Ne pas envoyer",
     include: "Rétablir",
     fixPhone: "Corriger le numéro",
+    resend: "Renvoyer",
+    resendAll: (n: number) => `Renvoyer ${n === 1 ? "le message non remis" : `les ${n} non remis`}`,
+    resent: (n: number) =>
+      n === 0 ? "Aucun message à renvoyer." : `${n} message${n > 1 ? "s" : ""} renvoyé${n > 1 ? "s" : ""}.`,
+    resentOne: (name: string) => `Message renvoyé à ${name}.`,
   },
   status: {
     planned: (time: string) => `Prévu ${time}`,

@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   sendRemindersNow: vi.fn(),
   testReminder: vi.fn(),
   setReminderExcluded: vi.fn(),
+  resendFailedReminders: vi.fn(),
+  sendBookingReminder: vi.fn(),
 }));
 vi.mock("@/lib/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
@@ -121,6 +123,8 @@ describe("RemindersPage (S-A + S-B)", () => {
     api.sendRemindersNow.mockReset().mockResolvedValue(board());
     api.testReminder.mockReset().mockResolvedValue({ outcome: "sent", to: "+33612345678" });
     api.setReminderExcluded.mockReset().mockResolvedValue({ excluded: true });
+    api.resendFailedReminders.mockReset().mockResolvedValue(board());
+    api.sendBookingReminder.mockReset().mockResolvedValue({});
   });
 
   it("montre les réglages, la semaine, la liste du soir et l’aperçu", async () => {
@@ -191,6 +195,27 @@ describe("RemindersPage (S-A + S-B)", () => {
 
     await userEvent.click(screen.getAllByTestId("reminder-evening")[3]);
     await waitFor(() => expect(api.getReminders).toHaveBeenLastCalledWith("p1", "2026-10-08"));
+  });
+
+  it("renvoie un message non remis : sur sa ligne, ou tous ceux de la soirée (15/12/2026)", async () => {
+    const counts = { departures: 2, planned: 0, sent: 0, waiting: 0, failed: 2, withoutSms: 0, resendable: 2 };
+    api.getReminders.mockResolvedValue(
+      board({
+        evening: {
+          ...evening("2026-10-06", { counts }),
+          rows: [
+            row({ status: "failed", canResend: true }),
+            row({ reservationId: "r2", customerName: "Julie Roux", status: "failed", canResend: true }),
+          ],
+        },
+      }),
+    );
+    renderPage();
+    const rows = await screen.findAllByTestId("reminder-row");
+    await userEvent.click(within(rows[1]).getByRole("button", { name: "Renvoyer" }));
+    expect(api.sendBookingReminder).toHaveBeenCalledWith("r2");
+    await userEvent.click(screen.getByRole("button", { name: "Renvoyer les 2 non remis" }));
+    expect(api.resendFailedReminders).toHaveBeenCalledWith("p1", "2026-10-06");
   });
 
   it("avec WhatsApp, le message suit le modèle validé chez Meta, en lecture seule (11/11/2026, choix B)", async () => {
