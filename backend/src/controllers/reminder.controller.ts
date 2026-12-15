@@ -39,6 +39,11 @@ export class ReminderController {
     res.json(await this.reminders.sendEveningNow(req.staff, req.params.id as string, dateParam(req.params.date, 'date')));
   });
 
+  /** POST /internal/parkings/:id/reminders/evenings/:date/resend (15/12/2026): the evening's undelivered SMS sent again. */
+  public resendFailed = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
+    res.json(await this.reminders.resendFailed(req.staff, req.params.id as string, dateParam(req.params.date, 'date')));
+  });
+
   /** POST /internal/parkings/:id/reminders/test */
   public test = catchAsync(async (req: RequestWithStaffSession, res: Response) => {
     const data: TestReminderDto = req.body;

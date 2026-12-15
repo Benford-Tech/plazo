@@ -109,6 +109,8 @@ export interface ReminderRow {
   delivery: ReminderDelivery | null;
   /** 15/11/2026: a « Voiturier au terminal » booking (it gets the valet text when the parking has one). */
   valet: boolean;
+  /** 15/12/2026 (« pouvoir renvoyer un sms non remis »): failed or not delivered, and it can leave again by hand now. */
+  canResend: boolean;
 }
 
 export interface EveningView {
@@ -128,6 +130,8 @@ export interface EveningView {
     sent: number;
     waiting: number;
     failed: number;
+    /** 15/12/2026: failed or not delivered, and they can leave again by hand now (« Renvoyer les N non remis »). */
+    resendable: number;
     withoutSms: number;
     /** 11/11/2026: of the sent ones, delivered as confirmed by Meta or the network, and those nobody confirmed. */
     confirmed: number;
@@ -387,6 +391,32 @@ export class ReminderService {
     return this.board(actor, parkingId, date, now);
   }
 
+  /**
+   * 15/12/2026 (« pouvoir renvoyer un sms non remis », « Par ligne + tous »): « Renvoyer les N non remis » sends again
+   * the SMS of every departure of the evening whose day-before SMS failed or was not delivered (the SMS alone, as a
+   * resend from the booking's page; same 10-minute guard).
+   */
+  public async resendFailed(actor: AuthenticatedStaff, parkingId: string, date: string, now = new Date()): Promise<ReminderBoard> {
+    const before = await this.board(actor, parkingId, date, now);
+    const ids = before.evening.rows.filter(row => row.canResend).map(row => row.reservationId);
+    let sent = 0;
+    let failed = 0;
+    for (const id of ids) {
+      const outcome = await this.send(id, now, { resend: true });
+      if (outcome === 'taken') continue;
+      if (outcome === 'sent') sent += 1;
+      else failed += 1;
+      await this.audit.record(actor, {
+        action: 'sms.reminder_sent',
+        entityType: 'reservation',
+        entityId: id,
+        details: { resend: true, bulk: true, failed: outcome === 'failed' },
+      });
+    }
+    logger.info(`[Reminders] ${sent} undelivered reminders sent again (${failed} failed) for parking ${parkingId}, evening ${date}`);
+    return this.board(actor, parkingId, date, now);
+  }
+
   // ---- One booking (30/10/2026, « pouvoir envoyer un SMS de la veille à une réservation donnée ») -------------
 
   /** GET /internal/reservations/:id/reminder: its day-before SMS (planned, sent, why not) and whether it can leave now. */
@@ -531,6 +561,7 @@ export class ReminderService {
         excludedReason: status === 'excluded' && awaitsImportedTime(r) ? 'import_time' : null,
         delivery: deliveries.get(r.id) ?? null,
         valet: r.handover === 'valet',
+        canResend: status === 'failed' && !this.sendRefusal(r, mode, now),
       };
       rowsByEvening.set(date, [...(rowsByEvening.get(date) ?? []), row]);
     }
@@ -555,6 +586,7 @@ export class ReminderService {
           sent: count('sent'),
           waiting: count('waiting'),
           failed: count('failed'),
+          resendable: rows.filter(row => row.canResend).length,
           withoutSms: rows.length - count('planned', 'sent', 'waiting', 'failed'),
           confirmed: rows.filter(row => row.status === 'sent' && row.delivery?.proof?.level === 'confirmed').length,
           unconfirmed: rows.filter(row => row.status === 'sent' && row.delivery?.proof?.level !== 'confirmed').length,

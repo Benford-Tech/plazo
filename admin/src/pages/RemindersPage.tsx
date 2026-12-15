@@ -376,6 +376,22 @@ function EveningCard({ board, onSaved }: { board: ReminderBoard; onSaved: (b: Re
     },
     onError: (err: Error) => toast.error(describeError(err)),
   });
+  const resendAll = useMutation({
+    mutationFn: () => adminApi.resendFailedReminders(board.parkingId, e.date),
+    onSuccess: next => {
+      onSaved(next);
+      toast.success(ev.resent((e.counts.resendable ?? 0) - (next.evening.counts.resendable ?? 0)));
+    },
+    onError: (err: Error) => toast.error(describeError(err)),
+  });
+  const resendOne = useMutation({
+    mutationFn: (row: ReminderRow) => adminApi.sendBookingReminder(row.reservationId),
+    onSuccess: (_, row) => {
+      toast.success(ev.resentOne(row.customerName));
+      void queryClient.invalidateQueries({ queryKey: ["reminders", board.parkingId] });
+    },
+    onError: (err: Error) => toast.error(describeError(err)),
+  });
   const exclude = useMutation({
     mutationFn: ({ id, excluded }: { id: string; excluded: boolean }) => adminApi.setReminderExcluded(id, excluded),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["reminders", board.parkingId] }),
@@ -433,6 +449,17 @@ function EveningCard({ board, onSaved }: { board: ReminderBoard; onSaved: (b: Re
               </button>
             </>
           )}
+          {board.can.manage && (e.counts.resendable ?? 0) > 0 && (
+            <button
+              type="button"
+              data-testid="reminder-resend-all"
+              disabled={resendAll.isPending}
+              onClick={() => resendAll.mutate()}
+              className={ACTION}
+            >
+              {ev.resendAll(e.counts.resendable ?? 0)}
+            </button>
+          )}
           {board.can.manage && e.canSendNow && (
             <button type="button" data-testid="reminder-send-now" disabled={sendNow.isPending} onClick={() => sendNow.mutate()} className={ACTION}>
               {ev.sendNow}
@@ -488,6 +515,16 @@ function EveningCard({ board, onSaved }: { board: ReminderBoard; onSaved: (b: Re
                         <Link to={`/reservations/${row.reservationId}`} className={cn(BUTTON, "inline-flex h-9")}>
                           {ev.fixPhone}
                         </Link>
+                      ) : board.can.manage && row.canResend ? (
+                        <button
+                          type="button"
+                          data-testid="reminder-resend"
+                          disabled={resendOne.isPending || resendAll.isPending}
+                          onClick={() => resendOne.mutate(row)}
+                          className={cn(BUTTON, "ml-auto h-9 whitespace-nowrap")}
+                        >
+                          {ev.resend}
+                        </button>
                       ) : canToggle ? (
                         <button
                           type="button"

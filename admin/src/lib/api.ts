@@ -1013,6 +1013,11 @@ export const adminApi = {
       `/internal/parkings/${parkingId}/reminders/evenings/${date}/send`,
       { method: "POST" },
     ),
+  resendFailedReminders: (parkingId: string, date: string) =>
+    apiRequest<ReminderBoard>(
+      `/internal/parkings/${parkingId}/reminders/evenings/${date}/resend`,
+      { method: "POST" },
+    ),
   testReminder: (
     parkingId: string,
     input: { to?: string; template?: string; channel?: "whatsapp" | "sms"; valet?: boolean },

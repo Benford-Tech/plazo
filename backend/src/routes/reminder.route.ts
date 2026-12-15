@@ -70,6 +70,13 @@ import { ValidationMiddleware } from '@/middlewares/validation.middleware';
  *     responses:
  *       200: { description: The board, on that evening }
  *       409: { description: "code = reminder_not_tonight" }
+ * /internal/parkings/{id}/reminders/evenings/{date}/resend:
+ *   post:
+ *     summary: Send again the SMS of the evening's departures whose day-before SMS failed or was not delivered (15/12/2026)
+ *     tags: [Reminders]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: The board of that evening }
  * /internal/parkings/{id}/reminders/test:
  *   post:
  *     summary: Send the text (saved, or the one given) with the preview's values to the staff member's phone, or another
@@ -139,6 +146,11 @@ export class ReminderRoute implements Routes {
       this.reminders.updateEvening,
     );
     this.router.post('/internal/parkings/:id/reminders/evenings/:date/send', StaffAuthMiddleware('reservations:manage'), this.reminders.sendNow);
+    this.router.post(
+      '/internal/parkings/:id/reminders/evenings/:date/resend',
+      StaffAuthMiddleware('reservations:manage'),
+      this.reminders.resendFailed,
+    );
     this.router.post(
       '/internal/parkings/:id/reminders/test',
       StaffAuthMiddleware('parking:manage'),
