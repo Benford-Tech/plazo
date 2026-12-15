@@ -1771,6 +1771,8 @@ model SmsOutbox {
   attempts          Int             @default(0)
   // Machine code of the last failure (no personal data).
   lastError         String?
+  /// 15/12/2026: when the team was told that this day-before SMS did not leave (once per SMS).
+  failureAlertedAt  DateTime?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @default(now()) @updatedAt
 

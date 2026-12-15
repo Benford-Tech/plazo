@@ -303,7 +303,7 @@ describe('Plateforme › Mails d’accueil (18/11/2026)', () => {
     const ran = await service.run(NOW);
     expect(ran).toEqual({ sent: 1, skipped: 0, failed: 0 });
 
-    const res = await api().get('/api/internal/platform/traveller-welcome?days=30').set('Authorization', `Bearer ${admin.token}`);
+    const res = await api().get('/api/internal/platform/traveller-welcome?days=90').set('Authorization', `Bearer ${admin.token}`);
     expect(res.status).toBe(200);
     expect(res.body.counts).toEqual({ bookings: 4, sent: 1, handledNotSent: 0, notCandidate: 3, pending: 0 });
     expect(res.body.reasons).toEqual([
@@ -343,7 +343,7 @@ describe('Plateforme › Mails d’accueil (18/11/2026)', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ emailSent: true });
     expect(emails().length).toBe(before + 1);
-    const list = await api().get('/api/internal/platform/traveller-welcome?days=30').set('Authorization', `Bearer ${admin.token}`);
+    const list = await api().get('/api/internal/platform/traveller-welcome?days=90').set('Authorization', `Bearer ${admin.token}`);
     expect(list.body.rows[0]).toMatchObject({ outcome: 'sent', canResend: true });
     // The drop-off has passed.
     await prisma.reservation.update({
