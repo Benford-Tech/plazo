@@ -1256,6 +1256,15 @@ export const ro: Dict = {
     meetingPoint: (place: string) => `Punct de întâlnire: ${place}.`,
     meetingPhotoAlt: (place: string) => `Punctul de întâlnire la întoarcere: ${place}`,
     servicesTitle: "Servicii și condiții",
+    // SEO (17/12/2026, « les mots des recherches »): headings of the listing page, said with the words people search.
+    headings: {
+      presentation: (airport: string, shuttleMin: number | null, valet: boolean) =>
+        shuttleMin ? `O parcare cu navetă la ${shuttleMin} min de aeroportul ${airport}` : valet ? `O parcare cu valet la aeroportul ${airport}` : `O parcare la aeroportul ${airport}`,
+      prices: (airport: string) => `Prețurile parcării la aeroportul ${airport}`,
+      howItGoes: "De la predarea mașinii la întoarcerea din călătorie",
+      services: "Serviciile și condițiile parcării",
+      access: "Cum ajungeți la parcare",
+    },
     extras: "Servicii pentru mașina dvs.",
     childSeats: "Scaune auto pentru copii în navetă, la cerere și gratuit.",
     stops: (names: string) => `Naveta deservește și: ${names}.`,
