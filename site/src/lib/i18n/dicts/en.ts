@@ -1179,6 +1179,15 @@ export const en: Dict = {
     meetingPoint: (place: string) => `Meeting point: ${place}.`,
     meetingPhotoAlt: (place: string) => `The return meeting point: ${place}`,
     servicesTitle: "Services and conditions",
+    // SEO (17/12/2026, « les mots des recherches »): headings of the listing page, said with the words people search.
+    headings: {
+      presentation: (airport: string, shuttleMin: number | null, valet: boolean) =>
+        shuttleMin ? `A car park with a shuttle ${shuttleMin} min from ${airport}` : valet ? `A car park with valet service at ${airport} airport` : `A car park at ${airport} airport`,
+      prices: (airport: string) => `Car park prices at ${airport} airport`,
+      howItGoes: "From dropping off your car to your return",
+      services: "Car park services and conditions",
+      access: "Getting to the car park",
+    },
     extras: "Services for your car",
     childSeats: "Child car seats in the shuttle, on request and free of charge.",
     stops: (names: string) => `The shuttle also serves: ${names}.`,

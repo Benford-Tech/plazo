@@ -1317,6 +1317,15 @@ const frBase = {
     meetingPoint: (place: string) => `Point de rendez-vous : ${place}.`,
     meetingPhotoAlt: (place: string) => `Le point de rendez-vous du retour : ${place}`,
     servicesTitle: "Services et conditions",
+    // SEO (17/12/2026, « les mots des recherches »): headings of the listing page, said with the words people search.
+    headings: {
+      presentation: (airport: string, shuttleMin: number | null, valet: boolean) =>
+        shuttleMin ? `Un parking avec navette à ${shuttleMin} min de ${airport}` : valet ? `Un parking avec voiturier à l’aéroport ${airport}` : `Un parking à l’aéroport ${airport}`,
+      prices: (airport: string) => `Prix du parking à l’aéroport ${airport}`,
+      howItGoes: "Du dépôt de la voiture au retour de voyage",
+      services: "Services et conditions du parking",
+      access: "Accès au parking et itinéraire",
+    },
     extras: "Services pour votre voiture",
     childSeats: "Sièges auto pour enfants dans la navette, sur demande et sans frais.",
     stops: (names: string) => `La navette dessert aussi : ${names}.`,

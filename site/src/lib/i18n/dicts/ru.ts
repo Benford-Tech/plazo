@@ -1187,6 +1187,15 @@ export const ru: Dict = {
     meetingPoint: (place: string) => `Место встречи: ${place}.`,
     meetingPhotoAlt: (place: string) => `Место встречи по возвращении: ${place}`,
     servicesTitle: "Услуги и условия",
+    // SEO (17/12/2026, « les mots des recherches »): headings of the listing page, said with the words people search.
+    headings: {
+      presentation: (airport: string, shuttleMin: number | null, valet: boolean) =>
+        shuttleMin ? `Парковка с шаттлом в ${shuttleMin} мин от аэропорта ${airport}` : valet ? `Парковка с услугой валет в аэропорту ${airport}` : `Парковка у аэропорта ${airport}`,
+      prices: (airport: string) => `Цены на парковку в аэропорту ${airport}`,
+      howItGoes: "От сдачи автомобиля до возвращения из поездки",
+      services: "Услуги и условия парковки",
+      access: "Как добраться до парковки",
+    },
     extras: "Услуги для вашей машины",
     childSeats: "Детские автокресла в шаттле, по запросу и бесплатно.",
     stops: (names: string) => `Шаттл также ездит: ${names}.`,

@@ -1198,6 +1198,15 @@ export const uk: Dict = {
     meetingPoint: (place: string) => `Місце зустрічі: ${place}.`,
     meetingPhotoAlt: (place: string) => `Місце зустрічі після повернення: ${place}`,
     servicesTitle: "Послуги та умови",
+    // SEO (17/12/2026, « les mots des recherches »): headings of the listing page, said with the words people search.
+    headings: {
+      presentation: (airport: string, shuttleMin: number | null, valet: boolean) =>
+        shuttleMin ? `Паркінг із шатлом за ${shuttleMin} хв від аеропорту ${airport}` : valet ? `Паркінг із послугою валет в аеропорту ${airport}` : `Паркінг біля аеропорту ${airport}`,
+      prices: (airport: string) => `Ціни на паркінг в аеропорту ${airport}`,
+      howItGoes: "Від здачі автомобіля до повернення з подорожі",
+      services: "Послуги та умови паркінгу",
+      access: "Як дістатися до паркінгу",
+    },
     extras: "Послуги для вашого авто",
     childSeats: "Дитячі автокрісла в шатлі, на запит і безкоштовно.",
     stops: (names: string) => `Шатл також їздить: ${names}.`,

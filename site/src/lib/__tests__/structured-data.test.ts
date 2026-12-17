@@ -1,3 +1,4 @@
+import { fr } from "../fr";
 import { GUIDE_TOPICS } from "../guides/topics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatEuros } from "../money";
@@ -277,5 +278,15 @@ describe("article (topic guides, 09/10/2026)", () => {
       author: { "@type": "Organization" },
       publisher: { "@type": "Organization", logo: { url: `${BASE}/apple-icon.png` } },
     });
+  });
+});
+
+describe("headings of a parking page (17/12/2026)", () => {
+  it("says the words people search, from the parking's own facts", () => {
+    const h = fr.parkingMore.headings;
+    expect(h.presentation("Lyon Saint-Exupéry", 5, true)).toBe("Un parking avec navette à 5 min de Lyon Saint-Exupéry");
+    expect(h.presentation("Lyon Saint-Exupéry", null, true)).toBe("Un parking avec voiturier à l’aéroport Lyon Saint-Exupéry");
+    expect(h.presentation("Lyon Saint-Exupéry", null, false)).toBe("Un parking à l’aéroport Lyon Saint-Exupéry");
+    expect(h.prices("Lyon Saint-Exupéry")).toBe("Prix du parking à l’aéroport Lyon Saint-Exupéry");
   });
 });

@@ -190,7 +190,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
         {(parking.description || parking.services.length > 0) && (
           <section className={`${section} md:col-start-1`} aria-labelledby="presentation">
             <h2 id="presentation" className={sectionTitle}>
-              {fr.parking.presentation}
+              {more.headings.presentation(airport.name, shuttle || null, parking.services.includes("valet"))}
             </h2>
             {parking.description && <p className="text-[15.5px] leading-relaxed whitespace-pre-line md:text-base">{parking.description}</p>}
             {parking.services.length > 0 && (
@@ -209,7 +209,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
         {rows.length > 0 && (
           <section className={`${section} md:col-start-1`} aria-labelledby="tarifs">
             <h2 id="tarifs" className={sectionTitle}>
-              {more.prices}
+              {more.headings.prices(airport.name)}
             </h2>
             <div className="card overflow-x-auto">
               <table className="w-full min-w-[320px] border-collapse text-[15px]">
@@ -245,7 +245,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
 
         <section className={`${section} md:col-start-1`} aria-labelledby="deroulement">
           <h2 id="deroulement" className={sectionTitle}>
-            {fr.parking.howItGoes}
+            {more.headings.howItGoes}
           </h2>
           <dl className="card divide-y divide-line-soft">
             <div className="grid gap-1 p-4 sm:grid-cols-[96px_1fr] sm:gap-4 md:px-5">
@@ -279,7 +279,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
         {servicesBlock && (
           <section className={`${section} md:col-start-1`} aria-labelledby="services">
             <h2 id="services" className={sectionTitle}>
-              {more.servicesTitle}
+              {more.headings.services}
             </h2>
             <div className="card flex flex-col gap-3 p-4 text-[15px] leading-relaxed md:px-5">
               {extras.length > 0 && (
@@ -310,7 +310,7 @@ export default async function ParkingPage({ params, searchParams }: Props) {
 
         <section className={`${section} md:col-start-1`} aria-labelledby="acces">
           <h2 id="acces" className={sectionTitle}>
-            {fr.parking.access}
+            {more.headings.access}
           </h2>
           {/* The address on a white card, like the other sections (no empty map ground above it). */}
           <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
