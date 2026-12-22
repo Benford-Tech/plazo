@@ -376,3 +376,31 @@ const GSM7 = new Set(
 export function isGsm7(text: string): boolean {
   return [...text].every(char => GSM7.has(char));
 }
+
+// ---- Valet confirmation (22/12/2026, « Il faut un sms de confirmation pour les réservations de voiturier ») ----------
+
+export interface ValetConfirmationFacts {
+  parkingName: string;
+  firstName: string | null;
+  /** Local wall-clock times of the parking, "YYYY-MM-DDTHH:mm". */
+  arrival: string;
+  returnAt: string;
+  meetingPoint: string;
+  link: string | null;
+}
+
+/** « 23/12 à 08:00 » from a local "YYYY-MM-DDTHH:mm". */
+function dayAndTime(local: string): string {
+  return `${local.slice(8, 10)}/${local.slice(5, 7)} à ${local.slice(11, 16)}`;
+}
+
+/** The SMS confirming a valet booking: where and when the valet takes the car, the return, the booking's link. */
+export function valetConfirmationSms(facts: ValetConfirmationFacts): string {
+  const name = facts.firstName?.trim();
+  return (
+    `${facts.parkingName} : bonjour${name ? ` ${name}` : ''}, votre service voiturier est confirmé. ` +
+    `Dépôt le ${dayAndTime(facts.arrival)} au point de rendez-vous : ${facts.meetingPoint}. ` +
+    `Retour le ${dayAndTime(facts.returnAt)}. Merci de nous prévenir 10 min avant votre arrivée.` +
+    (facts.link ? ` Votre réservation : ${facts.link}` : '')
+  );
+}

@@ -1601,6 +1601,18 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      les 30 s), choix dans le formulaire, ligne de la fiche, pastille sur le planning, pas d'« Embarquer » pour un voiturier ;
      **planning en une liste renommé** : pilules « Arrivées · Départs » et pastilles « ARRIVÉE » / « DÉPART ». Tests
      `valet.test.ts`, `ValetRunsCard.test.tsx`, `ReservationForm.test.tsx`, `valet_runs_test.dart`.
+   - **SMS de confirmation voiturier (22/12/2026, « Il faut un sms de confirmation pour les réservations de voiturier » → « oui
+     code-le »)** : une réservation voiturier saisie par l'équipe, importée (mail, fichier) ou passée de la navette au voiturier
+     reçoit une fois « <parking> : bonjour Camille, votre service voiturier est confirmé. Dépôt le 23/12 à 08:00 au point de
+     rendez-vous : <point du voiturier>. Retour le 30/12 à 18:30. Merci de nous prévenir 10 min avant votre arrivée. Votre
+     réservation : <lien court> » (`valetConfirmationSms` de `domain/booking-messages.ts`), par SMS seul (`sendSmsOnly`, genre
+     `valet_confirmed`, texte gardé pour les nouveaux essais) par le téléphone du parking, sinon Brevo ; `ValetConfirmationService`
+     (`sendOnce` après `create`, `createFromImport` et un PATCH `handover: 'valet'`, puis le passage de 15 minutes `remind-tomorrow`
+     › `valet.confirmed` pour le reste, 40 par passage) ; `Reservation.valetConfirmedAt` réservé avant l'envoi (migration
+     `valet_confirmation`, qui marque les réservations voiturier d'avant) ; rien pour un dépôt passé, sans mobile, une réservation
+     close ou anonymisée, ni quand le message de la veille est déjà parti (réservée le jour même ou après l'heure de la soirée), ni
+     depuis le parking de test ou la démo ; « Confirmation voiturier » dans « Messages au voyageur » et les messages envoyés (web et
+     Plazo Pro). Test `valet-confirmation.test.ts`.
    - Décisions **R-B + I-C du 07/10/2026 (« suivi des navettes réglable », règle 1)** : `Parking.shuttleTracking` `off` | `team` |
      `everyone` (`team` par défaut pour un nouveau parking ; les parkings existants et ceux de démonstration à `everyone`),
      `PUT /internal/parkings/:id/shuttle-tracking` (`parking:manage`), `domain/shuttle-tracking.ts` ; bloc « Suivi des navettes »

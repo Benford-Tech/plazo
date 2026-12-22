@@ -2939,6 +2939,7 @@
     "sent_by_plazo": "{} enviado por Plazo",
     "sent_kind": {
       "booking_confirmed": "Confirmación",
+      "valet_confirmed": "Confirmación aparcacoches",
       "booking_reminder": "Víspera de la entrega",
       "flight_landed": "Aterrizaje",
       "signature_code": "Código de firma",
@@ -3033,6 +3034,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Confirmación de la reserva",
+      "valet_confirmed": "Confirmación aparcacoches",
       "booking_reminder": "Mensaje de la víspera",
       "flight_landed": "Al aterrizar",
       "signature_code": "Código de firma",

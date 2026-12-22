@@ -6,6 +6,7 @@ import { INBOUND_EMAIL_DOMAIN } from '@/config';
 import httpStatus from 'http-status';
 import { Container, Service } from 'typedi';
 import { ReminderService } from './reminder.service';
+import { ValetConfirmationService } from './valet-confirmation.service';
 import prisma, { Handover, Parking, Prisma, Reservation, ReservationStatus } from '@/database';
 import { valetStatuses } from '@/domain/valet';
 import { can } from '@/domain/roles';
@@ -269,6 +270,8 @@ export class ReservationService {
         await this.push.notifyNewBooking({ ...reservation, createdById: actor.id }, parking.timezone);
         // 15/11/2026: booked for today, the day-before message leaves now.
         await Container.get(ReminderService).sendSameDayNow(reservation.id);
+        // 22/12/2026: a valet booking is confirmed by SMS (after the day-before message, which it never doubles).
+        await Container.get(ValetConfirmationService).sendOnce(reservation.id);
         return reservation;
       });
   }
@@ -354,6 +357,7 @@ export class ReservationService {
     if (!created.duplicate) {
       await this.push.notifyNewBooking(created.reservation, parking.timezone);
       await Container.get(ReminderService).sendSameDayNow(created.reservation.id);
+      await Container.get(ValetConfirmationService).sendOnce(created.reservation.id);
     }
     return created;
   }
@@ -856,7 +860,7 @@ export class ReservationService {
     this.require(actor, 'reservations:manage');
     const parking = await this.parkings.getPrimary(actor);
 
-    return prisma.$transaction(async tx => {
+    const updated = await prisma.$transaction(async tx => {
       await this.capacity.lock(tx, parking.id);
       const before = await this.findOwn(actor, id, tx);
       if (['returned', 'cancelled', 'no_show'].includes(before.status)) {
@@ -944,6 +948,9 @@ export class ReservationService {
       );
       return { ...after, childSeats: childSeatsOf(after) };
     });
+    // 22/12/2026: moved from the shuttle to the valet, the booking gets its valet confirmation (once).
+    if (data.handover === 'valet') await Container.get(ValetConfirmationService).sendOnce(updated.id);
+    return updated;
   }
 
   /**

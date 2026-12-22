@@ -2936,6 +2936,7 @@
     "sent_by_plazo": "{} envoyé par Plazo",
     "sent_kind": {
       "booking_confirmed": "Confirmation",
+      "valet_confirmed": "Confirmation voiturier",
       "booking_reminder": "Veille du dépôt",
       "flight_landed": "Atterrissage",
       "signature_code": "Code de signature",
@@ -3030,6 +3031,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Confirmation de réservation",
+      "valet_confirmed": "Confirmation voiturier",
       "booking_reminder": "Message de la veille",
       "flight_landed": "À votre atterrissage",
       "signature_code": "Code de signature",

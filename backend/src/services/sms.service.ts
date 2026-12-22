@@ -65,7 +65,17 @@ const DELIVERY_RECHECK_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // 13/11/2026: 'staff_message', a message the team writes from Plazo Pro (« Écrire au client »).
 // 24/11/2026: 'app_invite', the invitation to install the app, from the parking's own phone.
-export const SMS_KINDS = ['booking_confirmed', 'booking_reminder', 'flight_landed', 'test', 'reminder_test', 'staff_message', 'app_invite'] as const;
+// 22/12/2026: 'valet_confirmed', the confirmation SMS of a valet booking (ValetConfirmationService).
+export const SMS_KINDS = [
+  'booking_confirmed',
+  'booking_reminder',
+  'flight_landed',
+  'test',
+  'reminder_test',
+  'staff_message',
+  'app_invite',
+  'valet_confirmed',
+] as const;
 export type SmsKind = (typeof SMS_KINDS)[number];
 
 export interface TravellerSms {
@@ -258,7 +268,8 @@ export class SmsService {
   }
 
   private async sendViaBrevo(operatorId: string, sms: TravellerSms, recipient: string, about: string): Promise<SendOutcome> {
-    if ((sms.kind === 'booking_confirmed' || sms.kind === 'booking_reminder') && !(await this.brevoBudgetLeft(about))) return 'skipped';
+    const counted = sms.kind === 'booking_confirmed' || sms.kind === 'booking_reminder' || sms.kind === 'valet_confirmed';
+    if (counted && !(await this.brevoBudgetLeft(about))) return 'skipped';
     if (!(await this.operatorBrevoBudgetLeft(operatorId, sms.kind))) {
       logger.warn(`[SMS] Brevo budget of operator ${operatorId} spent: ${sms.kind} not sent for ${about}`);
       return 'skipped';
@@ -306,7 +317,11 @@ export class SmsService {
   /** Confirmation SMS through Brevo per rolling 24 hours at most (bookings are free to make: a cap on the bill). */
   private async brevoBudgetLeft(about: string): Promise<boolean> {
     const today = await prisma.smsOutbox.count({
-      where: { provider: 'brevo', kind: { in: ['booking_confirmed', 'booking_reminder'] }, createdAt: { gt: new Date(Date.now() - 86400000) } },
+      where: {
+        provider: 'brevo',
+        kind: { in: ['booking_confirmed', 'booking_reminder', 'valet_confirmed'] },
+        createdAt: { gt: new Date(Date.now() - 86400000) },
+      },
     });
     if (today < SMS_DAILY_LIMIT) return true;
     logger.warn(`[SMS] Daily Brevo SMS budget (${SMS_DAILY_LIMIT}) reached: booking_confirmed not sent for ${about}`);
@@ -626,7 +641,7 @@ export class SmsService {
   private async renderBody(row: SmsOutbox): Promise<string | null> {
     if (row.kind === 'test') return this.testText();
     if (row.kind === 'signature_code') return null; // never stored, never resent: a new code is asked for instead
-    if (row.kind === 'app_invite') return row.body; // the text is kept with the row
+    if (row.kind === 'app_invite' || row.kind === 'valet_confirmed') return row.body; // the text is kept with the row
     if (!row.reservationId) return null;
     const booking = await prisma.reservation.findUnique({ where: { id: row.reservationId }, include: WITH_LISTING });
     if (!booking || booking.status === 'cancelled') return null;

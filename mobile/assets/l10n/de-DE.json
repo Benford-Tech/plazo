@@ -2936,6 +2936,7 @@
     "sent_by_plazo": "{} von Plazo gesendet",
     "sent_kind": {
       "booking_confirmed": "Bestätigung",
+      "valet_confirmed": "Bestätigung Valet-Service",
       "booking_reminder": "Vortag der Abgabe",
       "flight_landed": "Landung",
       "signature_code": "Unterschriftscode",
@@ -3030,6 +3031,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Buchungsbestätigung",
+      "valet_confirmed": "Bestätigung Valet-Service",
       "booking_reminder": "Nachricht am Vortag",
       "flight_landed": "Bei Ihrer Landung",
       "signature_code": "Unterschriftscode",
