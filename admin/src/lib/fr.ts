@@ -2255,6 +2255,7 @@ export const fr = {
       kinds: {
         booking_reminder: "SMS de la veille",
         booking_confirmed: "SMS de confirmation",
+        valet_confirmed: "SMS de confirmation voiturier",
         flight_landed: "SMS d'atterrissage",
         test: "SMS de test",
         other: "SMS",
@@ -6328,6 +6329,7 @@ export const travellerMessagesFr = {
   team: "Équipe",
   kind: {
     booking_confirmed: "Confirmation",
+    valet_confirmed: "Confirmation voiturier",
     booking_reminder: "Veille du dépôt",
     flight_landed: "Atterrissage",
     app_invite: "Invitation à installer Plazo",

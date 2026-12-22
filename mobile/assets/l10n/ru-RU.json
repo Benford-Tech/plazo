@@ -2942,6 +2942,7 @@
     "sent_by_plazo": "{} отправлено Plazo",
     "sent_kind": {
       "booking_confirmed": "Подтверждение",
+      "valet_confirmed": "Подтверждение услуги валет",
       "booking_reminder": "Накануне сдачи",
       "flight_landed": "Посадка",
       "signature_code": "Код подписи",
@@ -3036,6 +3037,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Подтверждение бронирования",
+      "valet_confirmed": "Подтверждение услуги валет",
       "booking_reminder": "Сообщение накануне",
       "flight_landed": "После вашей посадки",
       "signature_code": "Код подписи",

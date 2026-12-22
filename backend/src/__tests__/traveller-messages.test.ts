@@ -202,7 +202,7 @@ describe('le fil de messages du voyageur (B)', () => {
       prospecting: expect.any(Object),
       morning: expect.any(Object),
       extras: { refunded: 0, failed: 0, expired: 0 },
-      valet: { announced: 0 },
+      valet: { announced: 0, confirmed: { sent: 0, skipped: 0 } },
       whatsapp: { fallbacks: 0, forgotten: 0, webhook: 'skipped', numbers: { checked: 0, activated: 0 } },
       phone: { checked: 0, offline: 0, alerted: 0 },
       reminderFailures: { alerted: 0, operators: 0 },

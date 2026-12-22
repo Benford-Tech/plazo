@@ -2936,6 +2936,7 @@
     "sent_by_plazo": "{} sent by Plazo",
     "sent_kind": {
       "booking_confirmed": "Confirmation",
+      "valet_confirmed": "Valet confirmation",
       "booking_reminder": "Day before drop-off",
       "flight_landed": "Landing",
       "signature_code": "Signature code",
@@ -3030,6 +3031,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Booking confirmation",
+      "valet_confirmed": "Valet confirmation",
       "booking_reminder": "Day-before message",
       "flight_landed": "When you land",
       "signature_code": "Signature code",

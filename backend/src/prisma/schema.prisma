@@ -1000,6 +1000,8 @@ model Reservation {
   /// When the « Course à prendre » push went out for each run (once).
   valetArrivalNotifiedAt   DateTime?
   valetDepartureNotifiedAt DateTime?
+  /// 22/12/2026 (« Il faut un sms de confirmation pour les réservations de voiturier »): when its confirmation SMS was claimed.
+  valetConfirmedAt         DateTime?
   // Online payment (Stripe Checkout on Plazo's account; "separate charges and transfers").
   paymentStatus            PaymentStatus?
   // End of the place's hold while the payment is pending (lazy expiry: past it, the place is free).

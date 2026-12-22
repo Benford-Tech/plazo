@@ -2939,6 +2939,7 @@
     "sent_by_plazo": "{} trimis de Plazo",
     "sent_kind": {
       "booking_confirmed": "Confirmare",
+      "valet_confirmed": "Confirmare valet",
       "booking_reminder": "Ajunul predării",
       "flight_landed": "Aterizare",
       "signature_code": "Cod de semnătură",
@@ -3033,6 +3034,7 @@
     "whatsapp": "WhatsApp",
     "sent_kind": {
       "booking_confirmed": "Confirmarea rezervării",
+      "valet_confirmed": "Confirmare valet",
       "booking_reminder": "Mesajul din ajun",
       "flight_landed": "La aterizarea dvs.",
       "signature_code": "Cod de semnătură",

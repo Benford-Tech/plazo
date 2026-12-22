@@ -30,6 +30,7 @@ import { TravellerInviteService } from '@/services/traveller-invite.service';
 import { PlazoAgreementService } from '@/services/plazo-agreement.service';
 import { TravellerCampaignService } from '@/services/traveller-campaign.service';
 import { ValetService } from '@/services/valet.service';
+import { ValetConfirmationService } from '@/services/valet-confirmation.service';
 import { ExtraService } from '@/services/extra.service';
 import { ReminderService } from '@/services/reminder.service';
 import { RetentionService } from '@/services/retention.service';
@@ -72,6 +73,7 @@ export class CronController {
   public forumWatch = Container.get(ForumWatchService);
   public blog = Container.get(BlogService);
   public valet = Container.get(ValetService);
+  public valetConfirmations = Container.get(ValetConfirmationService);
   public demo = Container.get(ProspectDemoService);
   public extras = Container.get(ExtraService);
   public whatsapp = Container.get(WhatsappService);
@@ -140,9 +142,10 @@ export class CronController {
 
   /** « Mail du matin » (21/10/2026) due now. Never throws: it must not change the answer of remind-tomorrow. */
   /** « Course à prendre » (27/10/2026): the valets hear of the runs nobody took. Never throws. */
-  private async valetPass(): Promise<{ announced: number } | { error: true }> {
+  private async valetPass(): Promise<{ announced: number; confirmed: { sent: number; skipped: number } } | { error: true }> {
     try {
-      return { announced: await this.valet.announceDue() };
+      // 22/12/2026: and the valet bookings not confirmed yet (a file import) get their confirmation SMS.
+      return { announced: await this.valet.announceDue(), confirmed: await this.valetConfirmations.run() };
     } catch (error) {
       logger.error(`[Cron] valet runs pass failed: ${error instanceof Error ? error.message : String(error)}`);
       return { error: true };
