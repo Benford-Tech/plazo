@@ -1613,6 +1613,13 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      close ou anonymisée, ni quand le message de la veille est déjà parti (réservée le jour même ou après l'heure de la soirée), ni
      depuis le parking de test ou la démo ; « Confirmation voiturier » dans « Messages au voyageur » et les messages envoyés (web et
      Plazo Pro). Test `valet-confirmation.test.ts`.
+   - **Voiturier dans le titre du mail (26/12/2026, une réservation voiturier importée en navette → « Dans le titre du mail
+     de réservation »)** : un mail de réservation dont l'objet nomme le voiturier
+     (« Voiturier », « Valet », « Meet & Greet », « Jockey » ; jamais « sans voiturier », `valetInSubject` de
+     `domain/valet-subject.ts`) donne une réservation voiturier, quel que soit le comparateur (`InboundEmailService.analyse` et la
+     création depuis un avis de modification) ; une réservation que Plazo a déjà en navette et encore « Attendu » passe en voiturier
+     quand ce mail arrive (`createFromImport`, doublon : historique `reservation.updated` `source: 'import_valet'`, puis le SMS de
+     confirmation voiturier). Tests `inbound-rules.test.ts`, `import-comparators.test.ts`.
    - Décisions **R-B + I-C du 07/10/2026 (« suivi des navettes réglable », règle 1)** : `Parking.shuttleTracking` `off` | `team` |
      `everyone` (`team` par défaut pour un nouveau parking ; les parkings existants et ceux de démonstration à `everyone`),
      `PUT /internal/parkings/:id/shuttle-tracking` (`parking:manage`), `domain/shuttle-tracking.ts` ; bloc « Suivi des navettes »

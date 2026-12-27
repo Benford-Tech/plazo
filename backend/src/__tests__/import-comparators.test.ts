@@ -1212,3 +1212,15 @@ describe('import sans plaque (15/10/2026, « ne pas planter à l’import quand 
     expect(sameTraveller({ ...jean, customerPhone: '' }, { plateKey: '', customerPhone: '', customerName: 'Jean Dupont' })).toBe(false);
   });
 });
+
+describe('voiturier dans le titre (26/12/2026)', () => {
+  it('reconnaît le voiturier nommé dans le titre du mail, jamais « sans voiturier »', () => {
+    const { valetInSubject } = jest.requireActual('@/domain/valet-subject') as typeof import('@/domain/valet-subject');
+    expect(valetInSubject('Nouvelle réservation - Voiturier')).toBe(true);
+    expect(valetInSubject('TR: Confirmation de réservation VALET #5908369')).toBe(true);
+    expect(valetInSubject('Booking confirmed · Meet & Greet')).toBe(true);
+    expect(valetInSubject('Nouvelle réservation')).toBe(false);
+    expect(valetInSubject('Parking navette sans voiturier')).toBe(false);
+    expect(valetInSubject(null)).toBe(false);
+  });
+});
