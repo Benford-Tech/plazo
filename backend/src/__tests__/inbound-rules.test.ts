@@ -202,6 +202,29 @@ describe('les mails connus des comparateurs, sans Claude (16/10/2026)', () => {
     expect(await latest(op.operator.id)).toMatchObject({ status: 'unrecognised', change: { applied: false, reason: 'unknown_booking' } });
   });
 
+  it('« Voiturier » dans le titre du mail (26/12/2026) : la réservation est une réservation voiturier, même déjà importée en navette', async () => {
+    const op = await connected();
+    claudeIs('absent');
+    const from = { From: { Name: 'Onepark', Address: 'noreply@onepark.co' } };
+    const html = fixture('onepark-notification.html');
+    await post([item(op.address, '', { RawHtmlBody: html, ...from, Subject: 'Nouvelle réservation' })]);
+    const booking = await prisma.reservation.findFirstOrThrow({ where: { operatorId: op.operator.id, externalReference: '5900001' } });
+    expect(booking.handover).toBe('shuttle');
+
+    // The same booking, its email saying « Voiturier » in its subject: the booking becomes a valet one, once.
+    await post([item(op.address, '', { RawHtmlBody: html, ...from, Subject: 'Nouvelle réservation - Service Voiturier', Uuid: ['u2'] })]);
+    expect(await latest(op.operator.id)).toMatchObject({ status: 'duplicate', reservationId: booking.id });
+    expect((await prisma.reservation.findUniqueOrThrow({ where: { id: booking.id } })).handover).toBe('valet');
+    const history = await prisma.auditLog.findFirstOrThrow({ where: { entityId: booking.id, action: 'reservation.updated' } });
+    expect(history.details).toMatchObject({ handover: { from: 'shuttle', to: 'valet' }, source: 'import_valet' });
+
+    // A new booking whose subject says valet is created as one.
+    const other = html.replace(/5900001/g, '5900077');
+    await post([item(op.address, '', { RawHtmlBody: other, ...from, Subject: 'Nouvelle réservation Voiturier', Uuid: ['u3'] })]);
+    const created = await prisma.reservation.findFirstOrThrow({ where: { operatorId: op.operator.id, externalReference: '5900077' } });
+    expect(created.handover).toBe('valet');
+  });
+
   it('une annulation Onepark (25/10/2026) annule la réservation attendue ; une réservation inconnue reste à l’équipe', async () => {
     const op = await connected();
     claudeIs('absent');

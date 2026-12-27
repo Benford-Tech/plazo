@@ -307,7 +307,25 @@ export class ReservationService {
     const created = await prisma.$transaction(async tx => {
       await this.capacity.lock(tx, parking.id);
       const existing = await this.importDuplicate(tx, operatorId, parsed, stay.arrivalAt);
-      if (existing) return { reservation: existing, duplicate: true };
+      if (existing) {
+        // 26/12/2026: the comparator's email says valet for a booking Plazo has as a shuttle one (typed by hand, or an
+        // email read before): it becomes a valet booking while the car is still to come.
+        if (parsed.handover === 'valet' && existing.handover !== 'valet' && existing.status === 'upcoming') {
+          const reservation = await tx.reservation.update({ where: { id: existing.id }, data: { handover: 'valet' } });
+          await this.audit.record(
+            system,
+            {
+              action: 'reservation.updated',
+              entityType: 'reservation',
+              entityId: existing.id,
+              details: { handover: { from: existing.handover, to: 'valet' }, by: 'inbound_email', source: 'import_valet', provider: parsed.provider },
+            },
+            tx,
+          );
+          return { reservation, duplicate: true, madeValet: true };
+        }
+        return { reservation: existing, duplicate: true };
+      }
       const { full } = await this.capacity.fullNights(parking, stay.arrivalAt, stay.returnAt, { client: tx });
       if (options.refuseFull && full.length) {
         throw new HttpException(httpStatus.CONFLICT, 'The parking is full on some nights', 'full', { fullNights: full.map(n => n.date) });
@@ -357,9 +375,11 @@ export class ReservationService {
     if (!created.duplicate) {
       await this.push.notifyNewBooking(created.reservation, parking.timezone);
       await Container.get(ReminderService).sendSameDayNow(created.reservation.id);
+    }
+    if (!created.duplicate || ('madeValet' in created && created.madeValet)) {
       await Container.get(ValetConfirmationService).sendOnce(created.reservation.id);
     }
-    return created;
+    return { reservation: created.reservation, duplicate: created.duplicate };
   }
 
   /**

@@ -1,3 +1,4 @@
+import { valetInSubject } from '@/domain/valet-subject';
 import { randomBytes } from 'crypto';
 import httpStatus from 'http-status';
 import { Container, Service } from 'typedi';
@@ -669,7 +670,8 @@ export class InboundEmailService {
     reading ??= (decided ? null : said) ?? rules;
     // A mail no rule knows that Claude did not read as a booking: shown with Claude's summary, nothing done by itself.
     if (!parsed) return { status: 'unrecognised', provider: null, parsed: null, missing: [], reading, reservationId: null, pageLookup, change: null };
-    const booking = parsed;
+    // 26/12/2026: the valet service named in the email's subject makes it a valet booking.
+    const booking = valetInSubject(input.subject) ? { ...parsed, handover: 'valet' as const } : parsed;
     const missing: string[] = missingForImport(booking);
     // An unsure reading waits for a human eye even when every field is there.
     if (unsure) missing.push('confidence');
@@ -1007,7 +1009,10 @@ export class InboundEmailService {
         // 16/10/2026 (« relie les mail deja traité »): a stay that is over is never created by the re-reading.
         const over = await this.overStay(input, booking, `${label}:`);
         if (over) return { ...withPage, ...over };
-        const created = await this.reservations.createFromImport(operatorId, booking);
+        const created = await this.reservations.createFromImport(
+          operatorId,
+          valetInSubject(input.subject) ? { ...booking, handover: 'valet' } : booking,
+        );
         if (!created.duplicate) {
           logger.info(`${label}: change of a booking Plazo did not have: created from the booking page`);
           return { ...withPage, status: 'imported', missing: [], reservationId: created.reservation.id };
