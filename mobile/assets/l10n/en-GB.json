@@ -274,7 +274,12 @@
         "customerEmail": "Email",
         "vehicleModel": "Vehicle",
         "priceCents": "Price",
+        "handover": "Handover",
         "status": "Status"
+      },
+      "handover": {
+        "shuttle": "Shuttle",
+        "valet": "Valet"
       }
     },
     "return_notice": "Reported on return",

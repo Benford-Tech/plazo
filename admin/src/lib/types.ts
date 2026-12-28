@@ -754,6 +754,8 @@ export type InboundChangeField =
   | "customerEmail"
   | "vehicleModel"
   | "priceCents"
+  // 28/12/2026: « Prise en charge : Navette → Voiturier ».
+  | "handover"
   // 21/10/2026: a comparator's cancellation (ParkVia), « Statut : Attendu → Annulé ».
   | "status";
 

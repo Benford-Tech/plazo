@@ -275,7 +275,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Veículo",
         "priceCents": "Preço",
+        "handover": "Entrega",
         "status": "Estado"
+      },
+      "handover": {
+        "shuttle": "Shuttle",
+        "valet": "Valet"
       }
     },
     "return_notice": "Assinalado no regresso",

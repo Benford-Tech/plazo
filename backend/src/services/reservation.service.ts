@@ -546,6 +546,9 @@ export class ReservationService {
       return { reservation: after, changes: diff.changes, applied: true };
     });
     if (result.applied) await this.push.notifyBookingChanged(result.reservation, result.changes);
+    if (result.applied && result.changes.some(c => c.field === 'handover')) {
+      await Container.get(ValetConfirmationService).sendOnce(result.reservation.id);
+    }
     return result;
   }
 

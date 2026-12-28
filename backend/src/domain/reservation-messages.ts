@@ -78,6 +78,8 @@ function changeWords(change: ImportChange): string {
       return 'e-mail';
     case 'vehicleModel':
       return 'véhicule';
+    case 'handover':
+      return 'voiturier';
     case 'status':
       return 'annulée';
   }

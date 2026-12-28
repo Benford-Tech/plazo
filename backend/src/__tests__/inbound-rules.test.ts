@@ -225,6 +225,31 @@ describe('les mails connus des comparateurs, sans Claude (16/10/2026)', () => {
     expect(created.handover).toBe('valet');
   });
 
+  it("la modification Allopark d'un parking « Service Voiturier » (28/12/2026) passe la réservation en voiturier, ou la crée en voiturier", async () => {
+    const op = await connected();
+    claudeIs('absent');
+    await post([confirmation(op.address)]);
+    const booking = await prisma.reservation.findFirstOrThrow({ where: { operatorId: op.operator.id, externalReference: REF } });
+    expect(booking.handover).toBe('shuttle');
+
+    const valet = (ref: string) => {
+      const mail = modification(op.address, ref);
+      return { ...mail, Uuid: [`v-${ref}`], Subject: `Modification de votre réservation ${ref} chez Aeroports Parking Lyon Service Voiturier` };
+    };
+    await post([valet(REF)]);
+    expect((await prisma.reservation.findUniqueOrThrow({ where: { id: booking.id } })).handover).toBe('valet');
+    expect(await latest(op.operator.id)).toMatchObject({
+      status: 'imported',
+      reservationId: booking.id,
+      change: { applied: true, changes: [{ field: 'handover', from: 'shuttle', to: 'valet' }] },
+    });
+
+    // A change of a booking Plazo did not have: created as a valet one.
+    allopark = url => (url.includes('reference=AL-500000003') ? pageOf('AL-500000003').replace(/GK-318-PX/g, 'HJ-333-KL') : '<html></html>');
+    await post([valet('AL-500000003')]);
+    expect(await prisma.reservation.findFirstOrThrow({ where: { externalReference: 'AL-500000003' } })).toMatchObject({ handover: 'valet' });
+  });
+
   it('une annulation Onepark (25/10/2026) annule la réservation attendue ; une réservation inconnue reste à l’équipe', async () => {
     const op = await connected();
     claudeIs('absent');
