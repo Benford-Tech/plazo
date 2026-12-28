@@ -16,6 +16,11 @@ String _changeValue(String field, String? value) {
     final cents = int.tryParse(value);
     if (cents != null) return '${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
   }
+  if (field == 'handover') {
+    final key = 'res.mails.handover.$value';
+    final label = key.tr();
+    return label == key ? value : label;
+  }
   if (field == 'status') {
     final key = 'pro.status.$value';
     final label = key.tr();

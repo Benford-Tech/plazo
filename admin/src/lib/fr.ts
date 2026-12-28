@@ -5603,6 +5603,7 @@ export const inboundFr = {
       passengers: "passagers",
       priceCents: "prix",
       vehicleModel: "véhicule",
+      handover: "prise en charge",
       status: "statut",
     } as Record<string, string>,
     /**

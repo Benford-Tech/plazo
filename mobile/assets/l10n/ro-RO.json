@@ -275,7 +275,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Vehicul",
         "priceCents": "Preț",
+        "handover": "Predare",
         "status": "Stare"
+      },
+      "handover": {
+        "shuttle": "Navetă",
+        "valet": "Valet"
       }
     },
     "return_notice": "Semnalat la întoarcere",

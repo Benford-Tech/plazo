@@ -275,7 +275,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Vehículo",
         "priceCents": "Precio",
+        "handover": "Recogida",
         "status": "Estado"
+      },
+      "handover": {
+        "shuttle": "Lanzadera",
+        "valet": "Aparcacoches"
       }
     },
     "return_notice": "Aviso a la vuelta",

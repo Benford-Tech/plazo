@@ -274,7 +274,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Véhicule",
         "priceCents": "Prix",
+        "handover": "Prise en charge",
         "status": "Statut"
+      },
+      "handover": {
+        "shuttle": "Navette",
+        "valet": "Voiturier"
       }
     },
     "return_notice": "Signalé au retour",

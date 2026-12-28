@@ -276,7 +276,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Автомобиль",
         "priceCents": "Цена",
+        "handover": "Передача",
         "status": "Статус"
+      },
+      "handover": {
+        "shuttle": "Шаттл",
+        "valet": "Валет"
       }
     },
     "return_notice": "Сообщено при возврате",

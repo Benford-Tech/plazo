@@ -276,7 +276,12 @@
         "customerEmail": "E-mail",
         "vehicleModel": "Pojazd",
         "priceCents": "Cena",
+        "handover": "Odbiór",
         "status": "Status"
+      },
+      "handover": {
+        "shuttle": "Bus",
+        "valet": "Valet"
       }
     },
     "return_notice": "Zgłoszone przy powrocie",

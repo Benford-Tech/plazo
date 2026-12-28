@@ -24,6 +24,8 @@ export const IMPORT_CHANGE_FIELDS = [
   'customerEmail',
   'vehicleModel',
   'priceCents',
+  // 28/12/2026: the comparator sold its valet service (« Service Voiturier »), « Prise en charge : Navette → Voiturier ».
+  'handover',
   // 21/10/2026: a comparator's cancellation (ParkVia), « Statut : Attendu → Annulé ».
   'status',
 ] as const;
@@ -71,6 +73,7 @@ export interface ImportChangeData extends Partial<CustomerNames> {
   customerEmail?: string;
   vehicleModel?: string;
   priceCents?: number;
+  handover?: 'valet';
   /** The comparator's new amount, kept with the price it sets (10/10/2026). */
   importedPriceCents?: number;
 }
@@ -93,6 +96,9 @@ export interface ChangeableBooking {
   priceCents: number | null;
   /** The amount the comparator last gave; null for a booking it never priced (typed by hand, older rows). */
   importedPriceCents?: number | null;
+  /** 28/12/2026: a shuttle booking still to come becomes a valet one when the comparator says it is. */
+  handover?: string;
+  status?: string;
 }
 
 export interface ImportDiff {
@@ -226,6 +232,13 @@ export function importChanges(current: ChangeableBooking, booking: ParsedBooking
     changes.push({ field: 'priceCents', from: current.priceCents, to: price });
     data.priceCents = price;
     data.importedPriceCents = price;
+  }
+
+  // 28/12/2026: a valet service the comparator sold makes the booking a valet one, while the car is still to come; a
+  // comparator never turns a valet booking back into a shuttle one.
+  if (booking.handover === 'valet' && current.handover && current.handover !== 'valet' && current.status === 'upcoming') {
+    changes.push({ field: 'handover', from: current.handover, to: 'valet' });
+    data.handover = 'valet';
   }
 
   return { changes, data };

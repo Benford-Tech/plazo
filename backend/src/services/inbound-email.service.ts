@@ -961,6 +961,9 @@ export class InboundEmailService {
     label: string,
   ): Promise<Analysis> {
     const { operatorId } = input;
+    // 28/12/2026 (« apprends à reconnaître les résa voiturier de Allopark »): the parking's valet product is named in the
+    // subject (« … chez Aeroports Parking Lyon Service Voiturier »): the booking is a valet one, created or changed.
+    if (valetInSubject(input.subject)) booking = { ...booking, handover: 'valet' };
     const source = `${(booking.provider ?? 'import').toLowerCase()}_change`;
     const byReference = () =>
       prisma.reservation.findUnique({ where: { operatorId_externalReference: { operatorId, externalReference: ref } }, select: { id: true } });
@@ -1009,10 +1012,7 @@ export class InboundEmailService {
         // 16/10/2026 (« relie les mail deja traité »): a stay that is over is never created by the re-reading.
         const over = await this.overStay(input, booking, `${label}:`);
         if (over) return { ...withPage, ...over };
-        const created = await this.reservations.createFromImport(
-          operatorId,
-          valetInSubject(input.subject) ? { ...booking, handover: 'valet' } : booking,
-        );
+        const created = await this.reservations.createFromImport(operatorId, booking);
         if (!created.duplicate) {
           logger.info(`${label}: change of a booking Plazo did not have: created from the booking page`);
           return { ...withPage, status: 'imported', missing: [], reservationId: created.reservation.id };

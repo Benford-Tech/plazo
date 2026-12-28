@@ -463,6 +463,7 @@ function changeValue(field: InboundChangeField, value: string | number | null): 
   if (field === "arrivalAt" || field === "returnAt") return localDateTime(String(value));
   if (field === "priceCents") return euros(Number(value));
   if (field === "status") return fr.status[value as ReservationStatus] ?? String(value);
+  if (field === "handover") return fr.reservation.handovers[value as "shuttle" | "valet"] ?? String(value);
   return String(value);
 }
 
