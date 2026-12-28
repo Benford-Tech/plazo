@@ -1620,6 +1620,11 @@ Ne construire QUE ce qui règle la douleur n°1 du client.
      création depuis un avis de modification) ; une réservation que Plazo a déjà en navette et encore « Attendu » passe en voiturier
      quand ce mail arrive (`createFromImport`, doublon : historique `reservation.updated` `source: 'import_valet'`, puis le SMS de
      confirmation voiturier). Tests `inbound-rules.test.ts`, `import-comparators.test.ts`.
+     **Modifications Allopark aussi (28/12/2026, « apprends à reconnaître les résa voiturier de Allopark »)** : Allopark nomme le
+     produit voiturier du parking dans l'objet (« … chez Aeroports Parking Lyon Service Voiturier ») ; une modification Allopark dont
+     l'objet nomme le voiturier crée la réservation en voiturier, ou passe celle de Plazo en voiturier tant qu'elle est « Attendu »
+     (`applyEmailChange`, champ `handover` d'`importChanges`, ligne « Prise en charge : Navette → Voiturier » de la boîte de réception
+     et de Plazo Pro, SMS de confirmation voiturier) ; un comparateur ne repasse jamais une réservation voiturier en navette.
    - Décisions **R-B + I-C du 07/10/2026 (« suivi des navettes réglable », règle 1)** : `Parking.shuttleTracking` `off` | `team` |
      `everyone` (`team` par défaut pour un nouveau parking ; les parkings existants et ceux de démonstration à `everyone`),
      `PUT /internal/parkings/:id/shuttle-tracking` (`parking:manage`), `domain/shuttle-tracking.ts` ; bloc « Suivi des navettes »
